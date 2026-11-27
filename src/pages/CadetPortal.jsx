@@ -293,6 +293,23 @@ const CadetPortal = () => {
   const chainCompany = rosterDoc?.company || userData?.company || '';
   const showCompanyChain = !!chainCompany;
 
+  // Chain-of-command slot visibility: viewers only see slots at their own level
+  // and above (their superiors + themselves). Slots strictly below are removed.
+  // Unmapped positions (battalion staff, unassigned) default to Infinity → see all.
+  const CHAIN_SLOT_LEVEL = { BC: 1, XO: 2, CSM: 3, CC: 4, PL: 5, SL: 6 };
+  const VIEWER_CHAIN_LEVEL = {
+    'Battalion Commander': 1, 'Battalion XO': 2, 'Battalion Deputy Commander': 2,
+    'Battalion CSM': 3, 'Sergeant Major': 3,
+    'Company Commander': 4, 'Company XO': 4, 'First Sergeant': 4, 'Master Sergeant': 4,
+    'Company S1 Assistant': 4, 'Company S2 Assistant': 4, 'Company S3 Assistant': 4,
+    'Company S4 Assistant': 4, 'Company S5 Assistant': 4, 'Company S6 Assistant': 4,
+    'Company S7 Assistant': 4,
+    'Platoon Leader': 5, 'Platoon Sergeant': 5,
+    'Squad Leader': 6, 'Squad Leader Assistant': 6, 'Squad Member': 6,
+  };
+  const viewerChainSlot = VIEWER_CHAIN_LEVEL[position] ?? Infinity;
+  const showChainSlot = (label) => (CHAIN_SLOT_LEVEL[label] ?? 0) <= viewerChainSlot;
+
   return (
     <div className="flex-1 text-slate-900 dark:text-slate-100">
       <main className="p-6 md:p-10">
@@ -738,7 +755,7 @@ const CadetPortal = () => {
                   { label: 'BC',  value: leadership.bc  },
                   { label: 'XO',  value: leadership.xo  },
                   { label: 'CSM', value: leadership.csm },
-                ].map(({ label, value }) => value ? (
+                ].filter(r => showChainSlot(r.label)).map(({ label, value }) => value ? (
                   <div key={label} className="bg-white/20 backdrop-blur-md p-3 rounded-xl border border-white/20 flex items-center gap-3">
                     <span className="text-[10px] font-black uppercase tracking-wider w-8 shrink-0 opacity-70">{label}</span>
                     <span className="text-xs font-black truncate">{value}</span>
@@ -753,7 +770,7 @@ const CadetPortal = () => {
                       { label: 'CC', data: chainCC },
                       { label: 'PL', data: chainPL },
                       { label: 'SL', data: chainSL },
-                    ].map(({ label, data }) => (
+                    ].filter(r => showChainSlot(r.label)).map(({ label, data }) => (
                       <div key={label} className={`p-3 rounded-xl border flex items-center gap-3 ${data ? 'bg-white/20 backdrop-blur-md border-white/20' : 'bg-white/5 border-white/10'}`}>
                         <span className="text-[10px] font-black uppercase tracking-wider w-8 shrink-0 opacity-70">{label}</span>
                         <span className={`text-xs font-black truncate ${data ? '' : 'opacity-40 italic'}`}>

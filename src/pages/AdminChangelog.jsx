@@ -142,7 +142,7 @@ const AdminChangelog = () => {
         <Stat value="722"    label="Commits"     />
         <Stat value="23"     label="Role Levels" />
         <Stat value="247d"   label="In Dev"      />
-        <Stat value="v1.8.247" label="Current"     />
+        <Stat value="v1.8.248" label="Current"     />
       </div>
 
       {/* Legend */}
@@ -155,7 +155,10 @@ const AdminChangelog = () => {
       <p className="text-[9px] font-black uppercase tracking-[0.3em] text-slate-400 dark:text-slate-600 mb-3 px-1">Admin Portal Overhaul</p>
 
       <Minor version="v1.8" title="Admin Portal Overhaul" date="Oct 7, 2026" isMajor defaultOpen>
-        <Release versions="v1.8.247" date="Nov 27" title="iOS App — Messaging: push notifications, group admin, group chat" isCurrent changes={<>
+        <Release versions="v1.8.248" date="Nov 27" title="Feature: Chain of Command card hides slots below viewer&apos;s position" isCurrent changes={<>
+          <C type="feat">CadetPortal chain-of-command widget: added VIEWER_CHAIN_LEVEL map (positions → slot depth 1–6) — viewers only see BC/XO/CSM/CC/PL/SL slots at or above their own position in the chain; slots strictly below are removed entirely; unmapped positions (battalion staff, unassigned) default to Infinity and see all slots</C>
+        </>} />
+        <Release versions="v1.8.247" date="Nov 27" title="iOS App — Messaging: push notifications, group admin, group chat" isCurrent={false} changes={<>
           <C type="feat">send-message-push API — new Vercel endpoint that sends FCM push notifications to conversation participants when a DM or group message is sent; callable by any approved user (no staff gate); stale tokens cleaned automatically</C>
           <C type="feat">iOS: FirebaseMessaging linked to target — APNs + FCM token registration on sign-in; token stored to users/{'{uid}'}/fcmTokens array in Firestore; refresh handled by MessagingDelegate</C>
           <C type="feat">iOS: push notification fired after every sendMessage call — foreground banner + sound enabled via UNUserNotificationCenterDelegate</C>
