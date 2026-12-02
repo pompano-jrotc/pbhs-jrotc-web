@@ -142,7 +142,7 @@ const AdminChangelog = () => {
         <Stat value="723"    label="Commits"     />
         <Stat value="23"     label="Role Levels" />
         <Stat value="247d"   label="In Dev"      />
-        <Stat value="v1.8.255" label="Current"     />
+        <Stat value="v1.8.256" label="Current"     />
       </div>
 
       {/* Legend */}
@@ -155,7 +155,11 @@ const AdminChangelog = () => {
       <p className="text-[9px] font-black uppercase tracking-[0.3em] text-slate-400 dark:text-slate-600 mb-3 px-1">Admin Portal Overhaul</p>
 
       <Minor version="v1.8" title="Admin Portal Overhaul" date="Oct 7, 2026" isMajor defaultOpen>
-        <Release versions="v1.8.255" date="Dec 2" title="Fix: single AuthContext subscription — eliminates S5 Staff Hub redirect on navigation" isCurrent changes={<>
+        <Release versions="v1.8.256" date="Dec 2" title="Fix: S5 Staff Hub redirect — canSeeFormTracker now matches AdminS1 permissions" isCurrent changes={<>
+          <C type="fix">AdminStaff: canSeeFormTracker now mirrors AdminS1&apos;s CAN_VIEW_ROLES allow-list exactly — battalion staff roles not in that list (s5_public_affairs, s2_intelligence, s4_logistics, s6_technology) no longer see the Form Tracker sub-tab, so the S1 Shop defaults to Meeting Logs for them instead of triggering AdminS1&apos;s internal redirect to /admin/dashboard</C>
+          <C type="fix">Root cause: form-tracker was shown to any user level≥45, but AdminS1 blocks anyone not in CAN_VIEW_ROLES or below ADMIN_LEVEL (80); the mismatch caused Staff Hub to redirect battalion S-staff (level 70) out of the portal entirely</C>
+        </>} />
+        <Release versions="v1.8.255" date="Dec 2" title="Fix: single AuthContext subscription — eliminates S5 Staff Hub redirect on navigation" isCurrent={false} changes={<>
           <C type="fix">Converted useAuth from a standalone hook to a React Context (AuthContext) — the app now has exactly ONE Firestore onAuthStateChanged + onSnapshot subscription, shared across all components via context. Navigation no longer creates fresh subscriptions, eliminating the race window where an MFA token refresh could leave role=null and redirect staff users (especially S5 with MFA enrolled) to My Record instead of their hub</C>
           <C type="fix">Added AuthProvider wrapper in main.jsx around the app root — all useAuth() calls now read from context instead of spinning up independent listeners per component mount</C>
         </>} />

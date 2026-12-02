@@ -45,7 +45,15 @@ const AdminStaff = () => {
   const isBattalionStaff = userLevel >= STAFF_LEVEL;
 
   // ── S1 sub-tab visibility (computed first so canSeeS1 can derive from them) ────
-  const canSeeFormTracker    = ['company_s7_assistant', 'company_s4_assistant', 'company_s3_assistant', 'company_s1_assistant'].includes(role) || userLevel >= 45;
+  // Must match AdminS1's CAN_VIEW_ROLES + ADMIN_LEVEL gate exactly —
+  // AdminS1 redirects to /admin/dashboard if the user isn't authorized,
+  // which breaks the whole Staff Hub flow for roles like s5_public_affairs.
+  const canSeeFormTracker    = [
+    's1_adjutant', 's3_operations',
+    'company_s1_assistant', 'company_xo', 'company_1sg', 'company_s3_assistant',
+    'company_master_sergeant', 'battalion_xo', 'company_commander',
+    'company_s4_assistant', 'company_s7_assistant',
+  ].includes(role) || userLevel >= ADMIN_LEVEL;
   const canSeePromotionBoard = ['company_1sg', 'company_xo', 'company_commander', 's7_special_projects', 's2_intelligence', 's1_adjutant', 'sergeant_major'].includes(role) || userLevel >= 85;
   const canSeeMeetingLogs    = userLevel >= 5;
   const canSeeCamps          = isBattalionStaff;
