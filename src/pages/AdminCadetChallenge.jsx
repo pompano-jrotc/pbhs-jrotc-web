@@ -1410,6 +1410,7 @@ const AdminCadetChallenge = ({ hideHeader = false }) => {
           onEventExemptToggle={handleEventExemptToggle}
           loading={dataLoading}
           groupLet={groupLet}
+          showToast={showToast}
         />
 
         {/* ── Company Averages ── */}
@@ -1796,12 +1797,13 @@ const EVENTS = [
   { key: 'sitNReach',  label: 'Sit-N-Reach (cm)', type: 'number', step: '0.1', placeholder: '30.5' },
 ];
 
-const TableView = ({ cadets, bnCadets = [], recordMap, canEdit, isLocked, onEdit, onDelete, onQuickSave, onMedicalToggle, onEventExemptToggle, onAddManual, onCreateForCadet, loading, groupLet }) => {
+const TableView = ({ cadets, bnCadets = [], recordMap, canEdit, isLocked, onEdit, onDelete, onQuickSave, onMedicalToggle, onEventExemptToggle, onAddManual, onCreateForCadet, loading, groupLet, showToast }) => {
   // Deduplicate bnCadets against the primary cadets list so no cadet appears twice
   const primaryUids = new Set(cadets.map(c => c.uid));
   const bnCadetsUniq = bnCadets.filter(c => !primaryUids.has(c.uid));
   const [editingCell, setEditingCell] = useState(null); // { uid, key }
   const [cellValue,   setCellValue]   = useState('');
+  const [savedCell,   setSavedCell]   = useState(null); // { uid, key } — brief checkmark
   const inputRef = useRef(null);
 
   useEffect(() => {
@@ -1817,9 +1819,25 @@ const TableView = ({ cadets, bnCadets = [], recordMap, canEdit, isLocked, onEdit
   const commitEdit = async (cadet) => {
     if (!editingCell) return;
     const { key } = editingCell;
-    const parsed = key === 'oneMile' ? cellValue.trim() : (cellValue !== '' ? parseFloat(cellValue) : null);
-    await onQuickSave(cadet, key, parsed);
-    setEditingCell(null);
+    let parsed;
+    if (key === 'oneMile') {
+      const trimmed = cellValue.trim();
+      if (trimmed !== '' && !/^\d{1,2}:\d{2}$/.test(trimmed)) {
+        showToast?.('1-Mile format: MM:SS (e.g. 7:22)');
+        return; // keep cell open so user can correct it
+      }
+      parsed = trimmed || null;
+    } else {
+      parsed = cellValue !== '' ? parseFloat(cellValue) : null;
+    }
+    try {
+      await onQuickSave(cadet, key, parsed);
+      setEditingCell(null);
+      setSavedCell({ uid: cadet.uid, key });
+      setTimeout(() => setSavedCell(s => s?.uid === cadet.uid && s?.key === key ? null : s), 1500);
+    } catch {
+      // onQuickSave shows "Save failed" toast; keep cell open so the user can retry
+    }
   };
 
   if (loading) return (
@@ -1895,6 +1913,7 @@ const TableView = ({ cadets, bnCadets = [], recordMap, canEdit, isLocked, onEdit
                     ref={inputRef}
                     type={ev.type}
                     step={ev.step || undefined}
+                    placeholder={ev.placeholder}
                     value={cellValue}
                     onChange={e => setCellValue(e.target.value)}
                     onBlur={() => commitEdit(cadet)}
@@ -1924,13 +1943,16 @@ const TableView = ({ cadets, bnCadets = [], recordMap, canEdit, isLocked, onEdit
               ) : (
                 <span
                   onClick={() => startEdit(cadet.uid, ev.key, val)}
-                  className={`inline-block min-w-[50px] py-1 px-2 rounded-lg font-bold transition-all ${
+                  className={`inline-flex items-center justify-center gap-1 min-w-[50px] py-1 px-2 rounded-lg font-bold transition-all ${
                     canEdit && !isLocked
                       ? 'cursor-pointer hover:bg-yellow-50 dark:hover:bg-yellow-500/10 hover:text-yellow-600'
                       : ''
-                  } ${val != null ? 'text-slate-900 dark:text-white' : 'text-slate-300 dark:text-slate-600'}`}
+                  } ${val != null && val !== '' ? 'text-slate-900 dark:text-white' : 'text-slate-300 dark:text-slate-600'}`}
                 >
-                  {val != null ? String(val) : '—'}
+                  {savedCell?.uid === cadet.uid && savedCell?.key === ev.key
+                    ? <span className="text-emerald-500 text-xs font-black">✓</span>
+                    : (val != null && val !== '' ? String(val) : '—')
+                  }
                 </span>
               )}
             </td>

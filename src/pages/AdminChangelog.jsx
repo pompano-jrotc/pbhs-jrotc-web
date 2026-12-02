@@ -142,7 +142,7 @@ const AdminChangelog = () => {
         <Stat value="723"    label="Commits"     />
         <Stat value="23"     label="Role Levels" />
         <Stat value="247d"   label="In Dev"      />
-        <Stat value="v1.8.252" label="Current"     />
+        <Stat value="v1.8.253" label="Current"     />
       </div>
 
       {/* Legend */}
@@ -155,7 +155,14 @@ const AdminChangelog = () => {
       <p className="text-[9px] font-black uppercase tracking-[0.3em] text-slate-400 dark:text-slate-600 mb-3 px-1">Admin Portal Overhaul</p>
 
       <Minor version="v1.8" title="Admin Portal Overhaul" date="Oct 7, 2026" isMajor defaultOpen>
-        <Release versions="v1.8.252" date="Dec 2" title="Infra: merge send-message-push into send-push to fix Vercel 12-function limit" isCurrent changes={<>
+        <Release versions="v1.8.253" date="Dec 2" title="Fix: Cadet Challenge inline 1-Mile validation + save confirmation" isCurrent changes={<>
+          <C type="fix">Inline table quick-save: validate MM:SS format before saving oneMile — shows toast if format is wrong and keeps the cell open for correction instead of silently dropping the entry</C>
+          <C type="fix">Inline table: empty oneMile now saves null (consistent with other events) instead of empty string, preventing accidental overwrites of valid data</C>
+          <C type="feat">Inline table: cells flash a green checkmark for 1.5 s after a successful quick-save so users know the entry was recorded</C>
+          <C type="fix">Inline table: placeholder text (e.g. 7:22) now shows in all event cells to hint at expected format</C>
+          <C type="fix">commitEdit: on Firestore write failure the cell stays open for retry instead of silently closing</C>
+        </>} />
+        <Release versions="v1.8.252" date="Dec 2" title="Infra: merge send-message-push into send-push to fix Vercel 12-function limit" isCurrent={false} changes={<>
           <C type="fix">Merged send-message-push.js into send-push.js as a doMessage branch (triggered by conversationId in request body) — reduces serverless function count from 13 to 12, resolving Vercel Hobby plan build failure</C>
           <C type="fix">Added /api/send-message-push → /api/send-push Vercel rewrite for backward compatibility with iOS app versions that call the old endpoint directly</C>
         </>} />
