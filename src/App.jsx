@@ -385,7 +385,7 @@ const AppContent = () => {
             <Route
               path="/admin/staff"
               element={
-                <ProtectedRoute minLevel={5}>
+                <ProtectedRoute minLevel={5} allowedRoles={['s5_public_affairs', 'company_s5_assistant']}>
                   <AdminStaff />
                 </ProtectedRoute>
               }

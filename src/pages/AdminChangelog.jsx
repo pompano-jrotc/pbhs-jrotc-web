@@ -138,11 +138,11 @@ const AdminChangelog = () => {
 
       {/* Stats bar */}
       <div className="flex flex-wrap mb-6 rounded-2xl border border-slate-200 dark:border-white/5 bg-white dark:bg-slate-900/40 overflow-hidden">
-        <Stat value="406"    label="Patches"     />
-        <Stat value="722"    label="Commits"     />
+        <Stat value="407"    label="Patches"     />
+        <Stat value="723"    label="Commits"     />
         <Stat value="23"     label="Role Levels" />
         <Stat value="247d"   label="In Dev"      />
-        <Stat value="v1.8.248" label="Current"     />
+        <Stat value="v1.8.250" label="Current"     />
       </div>
 
       {/* Legend */}
@@ -155,7 +155,18 @@ const AdminChangelog = () => {
       <p className="text-[9px] font-black uppercase tracking-[0.3em] text-slate-400 dark:text-slate-600 mb-3 px-1">Admin Portal Overhaul</p>
 
       <Minor version="v1.8" title="Admin Portal Overhaul" date="Oct 7, 2026" isMajor defaultOpen>
-        <Release versions="v1.8.248" date="Nov 27" title="Feature: Chain of Command card hides slots below viewer&apos;s position" isCurrent changes={<>
+        <Release versions="v1.8.250" date="Dec 2" title="Fix: S5 Public Affairs — Staff Hub access guard" isCurrent changes={<>
+          <C type="fix">Staff Hub ProtectedRoute: added explicit allowedRoles guard for s5_public_affairs and company_s5_assistant so that a role-string match always grants access regardless of level-lookup timing — eliminates a race where stale auth state could redirect S5 to My Record before the Firestore snapshot confirmed their level</C>
+        </>} />
+        <Release versions="v1.8.249" date="Nov 27" title="iOS App — Messaging: reactions, read receipts, typing indicators, photo sharing, presence" isCurrent={false} changes={<>
+          <C type="feat">Emoji reactions — tap-and-hold any message bubble to open a 6-emoji reaction picker; react counts shown inline on bubble; tap an existing reaction to toggle it on/off; stored as reactions.{'{emoji}'}: [uid] in Firestore</C>
+          <C type="feat">Read receipts — double-checkmark indicator on sent messages; grey when delivered, blue (checkmark.message.fill) when any other participant&apos;s lastRead timestamp is at or after message createdAt; lastRead.{'{uid}'} written to conversation doc on markRead</C>
+          <C type="feat">Typing indicators — animated 3-dot bubble shown when others are typing; typing.{'{uid}'}: Timestamp written on keystroke, deleted on send/blur/4 s debounce; ThreadViewModel listens to conversation doc for real-time updates</C>
+          <C type="feat">Photo sharing — PhotosPicker attachment button in input bar; selected image uploaded to Firebase Storage at conversations/{'{convId}'}/media/{'{uuid}'}.jpg; message written with imageUrl field; full-screen PhotoViewerView with pinch-to-zoom and double-tap</C>
+          <C type="feat">Online / last seen — PresenceManager singleton writes isOnline:true + lastActive timestamp on sign-in and app foreground; sets isOnline:false on sign-out and background; AppUser.presenceLabel computed from isOnline + lastActive diff; displayed below DM conversation title in nav bar subtitle</C>
+          <C type="feat">AppModels — ChatMessage.imageUrl, Conversation.lastRead/typing, AppUser.isOnline/lastActive/presenceLabel all decoded from Firestore</C>
+        </>} />
+        <Release versions="v1.8.248" date="Nov 27" title="Feature: Chain of Command card hides slots below viewer&apos;s position" isCurrent={false} changes={<>
           <C type="feat">CadetPortal chain-of-command widget: added VIEWER_CHAIN_LEVEL map (positions → slot depth 1–6) — viewers only see BC/XO/CSM/CC/PL/SL slots at or above their own position in the chain; slots strictly below are removed entirely; unmapped positions (battalion staff, unassigned) default to Infinity and see all slots</C>
         </>} />
         <Release versions="v1.8.247" date="Nov 27" title="iOS App — Messaging: push notifications, group admin, group chat" isCurrent={false} changes={<>
