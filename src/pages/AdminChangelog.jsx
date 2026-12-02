@@ -142,7 +142,7 @@ const AdminChangelog = () => {
         <Stat value="723"    label="Commits"     />
         <Stat value="23"     label="Role Levels" />
         <Stat value="247d"   label="In Dev"      />
-        <Stat value="v1.8.250" label="Current"     />
+        <Stat value="v1.8.251" label="Current"     />
       </div>
 
       {/* Legend */}
@@ -155,8 +155,9 @@ const AdminChangelog = () => {
       <p className="text-[9px] font-black uppercase tracking-[0.3em] text-slate-400 dark:text-slate-600 mb-3 px-1">Admin Portal Overhaul</p>
 
       <Minor version="v1.8" title="Admin Portal Overhaul" date="Oct 7, 2026" isMajor defaultOpen>
-        <Release versions="v1.8.250" date="Dec 2" title="Fix: S5 Public Affairs — Staff Hub access guard" isCurrent changes={<>
-          <C type="fix">Staff Hub ProtectedRoute: added explicit allowedRoles guard for s5_public_affairs and company_s5_assistant so that a role-string match always grants access regardless of level-lookup timing — eliminates a race where stale auth state could redirect S5 to My Record before the Firestore snapshot confirmed their level</C>
+        <Release versions="v1.8.251" date="Dec 2" title="Fix: useAuth retry on first Firestore error — prevents MFA token-refresh redirect" isCurrent changes={<>
+          <C type="fix">useAuth: when the first Firestore onSnapshot errors before any role is confirmed (common during MFA access-token refresh on page load), the listener now retries once after 2 s and keeps loading:true during the wait — prevents ProtectedRoute from seeing role=guest / userLevel=0 and redirecting staff users to My Record before their token settles</C>
+          <C type="fix">Staff Hub ProtectedRoute: added explicit allowedRoles for s5_public_affairs and company_s5_assistant as a secondary guard (belt-and-suspenders alongside minLevel={'{5}'})</C>
         </>} />
         <Release versions="v1.8.249" date="Nov 27" title="iOS App — Messaging: reactions, read receipts, typing indicators, photo sharing, presence" isCurrent={false} changes={<>
           <C type="feat">Emoji reactions — tap-and-hold any message bubble to open a 6-emoji reaction picker; react counts shown inline on bubble; tap an existing reaction to toggle it on/off; stored as reactions.{'{emoji}'}: [uid] in Firestore</C>
