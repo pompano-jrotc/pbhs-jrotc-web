@@ -755,7 +755,7 @@ const AdminCadetChallenge = ({ hideHeader = false }) => {
         description: `${editingRecord ? 'Updated' : 'Saved'} CC record for ${form.cadetName} — Cycle #${selectedCycle}`,
         userId: user?.uid || '', userFullName: userData?.fullName || '',
         userRole: role || '', targetName: form.cadetName,
-        notes: `cycle:${selectedCycle},company:${recordCompany}`,
+        notes: `cycle:${selectedCycle},company:${recordCompany},pushUps:${payload.pushUps ?? ''},sitUps:${payload.sitUps ?? ''},shuttleRun:${payload.shuttleRun ?? ''},oneMile:${payload.oneMile ?? ''},sitNReach:${payload.sitNReach ?? ''}`,
       });
     } catch (err) {
       console.error(err);
@@ -791,7 +791,7 @@ const AdminCadetChallenge = ({ hideHeader = false }) => {
         description: `${existing ? 'Updated' : 'Created'} CC record for ${cadet.fullName} (${field}) — Cycle #${selectedCycle}`,
         userId: user?.uid || '', userFullName: userData?.fullName || '',
         userRole: role || '', targetName: cadet.fullName,
-        notes: `cycle:${selectedCycle},company:${recordCompany},field:${field}`,
+        notes: `cycle:${selectedCycle},company:${recordCompany},field:${field},value:${value ?? ''}`,
       });
     } catch (err) {
       showToast('Save failed');
