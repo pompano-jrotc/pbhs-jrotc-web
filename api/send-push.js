@@ -1,13 +1,13 @@
 // POST /api/send-push
 //
-// Broadcasts an FCM push notification to every approved user who has at
-// least one registered device token stored in Firestore.
+// Three modes in one endpoint (merged to stay within Vercel Hobby's 12-function limit):
 //
-// Optionally sends email announcement notifications via Resend when
-// `announcementType` is included in the request body (merged here to stay
-// within Vercel Hobby's 12-function limit).
+// 1. Broadcast push — title + body present → FCM to all approved users (staff 70+)
+// 2. Announcement email — announcementType set → Resend email (staff 70+ global, command 45+ company)
+// 3. Message push — conversationId set → FCM to conversation participants (any approved user)
+//    Also reachable as /api/send-message-push via vercel.json rewrite (iOS backward compat).
 //
-// Body:
+// Body (broadcast push / email):
 //   idToken          string   Firebase ID token of the calling user
 //   title            string   (push) Notification title — omit to skip push
 //   body             string   (push) Notification body text — omit to skip push
@@ -18,10 +18,16 @@
 //   pdfUrl           string?  Optional PDF link
 //   pdfFileName      string?  Optional PDF filename
 //
+// Body (message push):
+//   idToken         string  Firebase ID token of the sender
+//   conversationId  string  Firestore conversation document ID
+//   senderName      string  Display name shown in the notification
+//   messageText     string  Message preview (truncated server-side to 100 chars)
+//
 // Auth gates:
-//   push (title+body present):       staff 70+ required
-//   global announcement email:       staff 70+ required
+//   broadcast push / global email:   staff 70+ required
 //   company announcement email:      command 45+ required
+//   message push:                    any approved user
 
 import { jwtVerify, createRemoteJWKSet, SignJWT, importPKCS8 } from 'jose';
 import { checkRateLimit, checkRateLimitWithTTL, getClientIp } from '../lib/rateLimit.js';
@@ -232,6 +238,30 @@ async function removeStaleTokens(fsToken, projectId, staleTokensByUid) {
   );
 }
 
+// ── Message-push helpers (conversation participants) ─────────────────────────
+
+/** Fetch a single Firestore document. Returns null on error. */
+async function fsGet(fsToken, projectId, path) {
+  const url = `https://firestore.googleapis.com/v1/projects/${projectId}/databases/(default)/documents/${path}`;
+  const res = await fetch(url, { headers: { Authorization: `Bearer ${fsToken}` } });
+  if (!res.ok) return null;
+  return res.json();
+}
+
+/** Collect FCM tokens for a specific list of UIDs. */
+async function getTokensForUids(fsToken, projectId, uids) {
+  const tokens = [];
+  const tokenToUid = new Map();
+  await Promise.all(uids.map(async uid => {
+    const doc = await fsGet(fsToken, projectId, `users/${uid}`);
+    if (!doc?.fields?.fcmTokens?.arrayValue?.values) return;
+    for (const v of doc.fields.fcmTokens.arrayValue.values) {
+      if (v.stringValue) { tokens.push(v.stringValue); tokenToUid.set(v.stringValue, uid); }
+    }
+  }));
+  return { tokens, tokenToUid };
+}
+
 // ── Email helpers ─────────────────────────────────────────────────────────────
 
 /**
@@ -419,12 +449,70 @@ export default async function handler(req, res) {
     company,
     pdfUrl: rawPdfUrl,
     pdfFileName,
+    // Message push fields (from /api/send-message-push alias)
+    conversationId,
+    senderName,
+    messageText,
   } = req.body || {};
 
-  const doPush  = !!(title && body);
-  const doEmail = !!announcementType;
+  const doPush    = !!(title && body);
+  const doEmail   = !!announcementType;
+  const doMessage = !!conversationId;
 
-  if (!idToken)                                return res.status(400).json({ error: 'Missing idToken' });
+  if (!idToken) return res.status(400).json({ error: 'Missing idToken' });
+
+  // ── Message push (conversation participants) ───────────────────────────────
+  if (doMessage) {
+    if (!senderName || !messageText) return res.status(400).json({ error: 'Missing required fields' });
+
+    const account   = getServiceAccount();
+    const projectId = account.project_id;
+
+    let callerUid;
+    try {
+      const { payload } = await jwtVerify(idToken, JWKS, {
+        issuer: `https://securetoken.google.com/${projectId}`,
+        audience: projectId,
+      });
+      callerUid = payload.sub;
+    } catch {
+      return res.status(401).json({ error: 'Invalid token' });
+    }
+
+    const fsToken   = await getFirestoreAccessToken();
+    const callerDoc = await fsGet(fsToken, projectId, `users/${callerUid}`);
+    if (callerDoc?.fields?.approved?.booleanValue === false)
+      return res.status(403).json({ error: 'Account not approved' });
+
+    const convDoc = await fsGet(fsToken, projectId, `conversations/${conversationId}`);
+    if (!convDoc?.fields) return res.status(404).json({ error: 'Conversation not found' });
+
+    const allParticipants = (convDoc.fields.participantUids?.arrayValue?.values || [])
+      .map(v => v.stringValue).filter(Boolean);
+    const recipients = allParticipants.filter(uid => uid !== callerUid);
+    if (!recipients.length) return res.status(200).json({ sent: 0 });
+
+    const preview = messageText.length > 100 ? messageText.slice(0, 97) + '…' : messageText;
+    const { tokens, tokenToUid } = await getTokensForUids(fsToken, projectId, recipients);
+    if (!tokens.length) return res.status(200).json({ sent: 0, noTokens: true });
+
+    const fcmToken   = await getFcmAccessToken();
+    const msgResults = await Promise.all(
+      tokens.map(t => sendOne(t, fcmToken, projectId, senderName, preview).then(r => ({ token: t, ...r })))
+    );
+    const staleMsg = msgResults.filter(r => !r.ok && ['UNREGISTERED', 'INVALID_ARGUMENT'].includes(r.errorCode));
+    if (staleMsg.length) {
+      const byUid = new Map();
+      for (const { token } of staleMsg) {
+        const u = tokenToUid.get(token);
+        if (u) { if (!byUid.has(u)) byUid.set(u, []); byUid.get(u).push(token); }
+      }
+      removeStaleTokens(fsToken, projectId, byUid).catch(() => {});
+    }
+    return res.status(200).json({ sent: msgResults.filter(r => r.ok).length });
+  }
+
+  // ── Broadcast push / announcement email ────────────────────────────────────
   if (!doPush && !doEmail)                     return res.status(400).json({ error: 'Missing title/body or announcementType' });
   if (doEmail && !content)                     return res.status(400).json({ error: 'Missing content for announcement email' });
   if (doEmail && announcementType === 'company' && !company)

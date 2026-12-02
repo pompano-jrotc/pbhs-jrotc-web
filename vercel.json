@@ -8,6 +8,10 @@
   ],
   "rewrites": [
     {
+      "source": "/api/send-message-push",
+      "destination": "/api/send-push"
+    },
+    {
       "source": "/(.*)",
       "destination": "/"
     }
