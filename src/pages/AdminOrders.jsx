@@ -15,7 +15,7 @@ import {
   collection, addDoc, serverTimestamp, query,
   orderBy, onSnapshot, deleteDoc, doc, limit,
 } from 'firebase/firestore';
-import { useAuth } from '../hooks/useAuth';
+import { useAuth } from '../contexts/AuthContext';
 import { writeLog } from '../lib/writeLog';
 import AdminPageHeader from '../components/AdminPageHeader';
 import { ROLE_HIERARCHY, STAFF_LEVEL, ADMIN_LEVEL } from '../constants';

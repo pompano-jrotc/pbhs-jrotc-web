@@ -3,7 +3,7 @@ import { db } from '../firebase';
 import { collection, addDoc, serverTimestamp, deleteDoc, doc, query, orderBy, limit, onSnapshot } from 'firebase/firestore';
 import { Megaphone, Trash2, AlertTriangle, CheckCircle2, Paperclip, X, FileText, Clock, ExternalLink, Building2, Send, Image, BarChart2 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { useAuth } from '../hooks/useAuth';
+import { useAuth } from '../contexts/AuthContext';
 import { writeLog } from '../lib/writeLog';
 import { ROLE_HIERARCHY, COMMAND_LEVEL, STAFF_LEVEL } from '../constants';
 import { useCompanies } from '../hooks/useCompanies';

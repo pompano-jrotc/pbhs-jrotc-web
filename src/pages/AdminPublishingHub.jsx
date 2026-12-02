@@ -7,7 +7,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { useAuth } from '../hooks/useAuth';
+import { useAuth } from '../contexts/AuthContext';
 import { ROLE_HIERARCHY, STAFF_LEVEL } from '../constants';
 import {
   Users, FileText, FolderOpen, Newspaper, Image, Building2, Globe, ShieldAlert

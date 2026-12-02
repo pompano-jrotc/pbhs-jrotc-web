@@ -5,7 +5,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { useAuth } from '../hooks/useAuth';
+import { useAuth } from '../contexts/AuthContext';
 import { ROLE_HIERARCHY, COMMAND_LEVEL } from '../constants';
 import { BookUser, History, Archive } from 'lucide-react';
 import AdminPageHeader from '../components/AdminPageHeader';

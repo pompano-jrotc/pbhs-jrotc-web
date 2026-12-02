@@ -15,7 +15,7 @@ import { db } from '../firebase';
 import {
   collection, query, where, onSnapshot, doc, updateDoc, serverTimestamp,
 } from 'firebase/firestore';
-import { useAuth } from '../hooks/useAuth';
+import { useAuth } from '../contexts/AuthContext';
 import { ROLE_HIERARCHY, COMMAND_LEVEL, STAFF_LEVEL } from '../constants';
 import {
   Award, CheckCircle2, Clock, Loader2, Filter,

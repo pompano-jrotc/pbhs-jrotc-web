@@ -17,7 +17,7 @@ import SessionLockScreen from './SessionLockScreen';
 import Footer from './Footer';
 import { db } from '../firebase';
 import { collection, addDoc, Timestamp } from 'firebase/firestore';
-import { useAuth } from '../hooks/useAuth';
+import { useAuth } from '../contexts/AuthContext';
 import { ROLE_HIERARCHY } from '../constants';
 
 // ── Feedback widget (floating button + modal) ─────────────────────────────────

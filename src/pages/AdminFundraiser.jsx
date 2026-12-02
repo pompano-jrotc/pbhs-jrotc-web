@@ -21,7 +21,7 @@ import {
   collection, addDoc, updateDoc, setDoc, doc, onSnapshot,
   query, where, serverTimestamp, getDocs, orderBy,
 } from 'firebase/firestore';
-import { useAuth } from '../hooks/useAuth';
+import { useAuth } from '../contexts/AuthContext';
 import { writeLog } from '../lib/writeLog';
 import { useCompanies } from '../hooks/useCompanies';
 import { normalizeCompany } from '../utils/normalizeCompany';

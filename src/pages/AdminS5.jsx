@@ -25,7 +25,7 @@ import {
   onSnapshot, query, orderBy, where, serverTimestamp, getDocs,
 } from 'firebase/firestore';
 import { uploadPdfToStorage } from '../utils/storageUpload';
-import { useAuth } from '../hooks/useAuth';
+import { useAuth } from '../contexts/AuthContext';
 import { writeLog } from '../lib/writeLog';
 import { ROLE_HIERARCHY } from '../constants';
 import {

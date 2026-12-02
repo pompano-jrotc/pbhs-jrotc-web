@@ -11,7 +11,7 @@ import {
   addDoc, updateDoc, deleteDoc, doc, setDoc, serverTimestamp, Timestamp,
 } from 'firebase/firestore';
 import { db } from '../firebase';
-import { useAuth } from '../hooks/useAuth';
+import { useAuth } from '../contexts/AuthContext';
 import { useCompanies } from '../hooks/useCompanies';
 import { writeLog } from '../lib/writeLog';
 import { useConfirm } from '../contexts/ConfirmContext';

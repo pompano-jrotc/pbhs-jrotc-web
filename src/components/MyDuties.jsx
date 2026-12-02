@@ -4,7 +4,7 @@ import {
   collection, query, where, onSnapshot,
   doc, updateDoc, orderBy,
 } from 'firebase/firestore';
-import { useAuth } from '../hooks/useAuth';
+import { useAuth } from '../contexts/AuthContext';
 import { CheckCircle2, Circle, Megaphone, ClipboardCheck, AlertTriangle, Clock, FileText, ExternalLink } from 'lucide-react';
 import { ROLE_HIERARCHY } from '../constants';
 import PollDisplay from './PollDisplay';

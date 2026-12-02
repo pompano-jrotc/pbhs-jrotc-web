@@ -3,7 +3,7 @@
 // level plus company-specific announcements from their company.
 
 import React, { useState, useEffect } from 'react';
-import { useAuth } from '../hooks/useAuth';
+import { useAuth } from '../contexts/AuthContext';
 import { db } from '../firebase';
 import {
   collection, query, where, orderBy, onSnapshot,

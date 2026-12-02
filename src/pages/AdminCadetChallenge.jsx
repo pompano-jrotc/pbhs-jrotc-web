@@ -25,7 +25,7 @@ import {
   onSnapshot, query, orderBy, where, serverTimestamp, getDocs,
 } from 'firebase/firestore';
 import { getIdToken } from 'firebase/auth';
-import { useAuth } from '../hooks/useAuth';
+import { useAuth } from '../contexts/AuthContext';
 import { writeLog } from '../lib/writeLog';
 import { useCompanies } from '../hooks/useCompanies';
 import { ROLE_HIERARCHY, ROLE_LABELS } from '../constants';

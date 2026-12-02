@@ -14,7 +14,7 @@ import {
   collection, query, onSnapshot, addDoc, updateDoc, deleteDoc,
   doc, Timestamp, orderBy,
 } from 'firebase/firestore';
-import { useAuth } from '../hooks/useAuth';
+import { useAuth } from '../contexts/AuthContext';
 import { writeLog } from '../lib/writeLog';
 import { ROLE_HIERARCHY, ADMIN_LEVEL } from '../constants';
 import {

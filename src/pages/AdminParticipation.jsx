@@ -4,7 +4,7 @@ import {
   collection, doc, addDoc, deleteDoc, onSnapshot,
   query, orderBy, where, getDocs, serverTimestamp,
 } from 'firebase/firestore';
-import { useAuth } from '../hooks/useAuth';
+import { useAuth } from '../contexts/AuthContext';
 import { writeLog } from '../lib/writeLog';
 import { ROLE_HIERARCHY, STAFF_LEVEL } from '../constants';
 import { ListChecks, Plus, Trash2, X, Loader2, Users, ChevronRight, CalendarDays } from 'lucide-react';

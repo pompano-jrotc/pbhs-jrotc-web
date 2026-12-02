@@ -11,7 +11,7 @@ import {
   collection, addDoc, deleteDoc, doc, onSnapshot,
   serverTimestamp, query, orderBy, getDocs, where, writeBatch, updateDoc,
 } from 'firebase/firestore';
-import { useAuth } from '../hooks/useAuth';
+import { useAuth } from '../contexts/AuthContext';
 import { ROLE_HIERARCHY, ADMIN_LEVEL, STAFF_LEVEL, COMMAND_LEVEL } from '../constants';
 import {
   Award, Plus, Trash2, Pencil, X, Loader2, AlertTriangle, Users, CheckSquare, Square, Download,

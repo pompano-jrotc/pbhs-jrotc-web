@@ -4,7 +4,7 @@ import {
   collection, doc, updateDoc, deleteDoc, setDoc, onSnapshot,
   query, orderBy, serverTimestamp, getDocs, writeBatch,
 } from 'firebase/firestore';
-import { useAuth } from '../hooks/useAuth';
+import { useAuth } from '../contexts/AuthContext';
 import { writeLog } from '../lib/writeLog';
 import { Navigate } from 'react-router-dom';
 import { ROLE_HIERARCHY, STAFF_LEVEL } from '../constants';

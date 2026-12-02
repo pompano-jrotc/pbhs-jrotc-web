@@ -5,7 +5,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { useAuth } from '../hooks/useAuth';
+import { useAuth } from '../contexts/AuthContext';
 import { Tent, ListChecks, FolderOpen } from 'lucide-react';
 import AdminPageHeader from '../components/AdminPageHeader';
 import AdminCamps from './AdminCamps';

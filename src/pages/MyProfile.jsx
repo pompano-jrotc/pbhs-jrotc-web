@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
-import { useAuth } from '../hooks/useAuth';
+import { useAuth } from '../contexts/AuthContext';
 import { getInitials } from '../utils/getInitials';
 import { normalizeCompany, isHQCompany } from '../utils/normalizeCompany';
 import { db, auth } from '../firebase';

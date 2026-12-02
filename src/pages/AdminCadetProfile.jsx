@@ -15,7 +15,7 @@ import {
   deleteDoc, writeBatch,
 } from 'firebase/firestore';
 import { uploadToCloudinary } from '../utils/cloudinaryUpload';
-import { useAuth } from '../hooks/useAuth';
+import { useAuth } from '../contexts/AuthContext';
 import { ROLE_HIERARCHY, ADMIN_LEVEL, STAFF_LEVEL, COMMAND_LEVEL } from '../constants';
 import {
   ChevronLeft, Hash, User, Loader2, AlertTriangle,

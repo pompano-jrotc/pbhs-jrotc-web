@@ -14,7 +14,7 @@ import {
   EmailAuthProvider,
   signOut,
 } from 'firebase/auth';
-import { useAuth } from '../hooks/useAuth';
+import { useAuth } from '../contexts/AuthContext';
 import { clearDeviceTrust } from '../hooks/useIdleLogout';
 import { Lock, LogOut, Loader2, Eye, EyeOff } from 'lucide-react';
 import { getInitials } from '../utils/getInitials';

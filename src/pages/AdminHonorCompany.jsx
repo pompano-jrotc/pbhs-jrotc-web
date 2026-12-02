@@ -9,7 +9,7 @@ import { db } from '../firebase';
 import {
   collection, onSnapshot, addDoc, deleteDoc, updateDoc, doc, setDoc, Timestamp, writeBatch, query, where, orderBy, limit,
 } from 'firebase/firestore';
-import { useAuth } from '../hooks/useAuth';
+import { useAuth } from '../contexts/AuthContext';
 import { writeLog } from '../lib/writeLog';
 import { Navigate } from 'react-router-dom';
 import { ROLE_HIERARCHY, STAFF_LEVEL, ADMIN_LEVEL } from '../constants';

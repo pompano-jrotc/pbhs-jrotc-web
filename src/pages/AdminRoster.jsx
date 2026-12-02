@@ -18,7 +18,7 @@ import {
   onSnapshot, query, orderBy, where, serverTimestamp, getDocs,
   writeBatch, Timestamp, increment, deleteField, runTransaction,
 } from 'firebase/firestore';
-import { useAuth } from '../hooks/useAuth';
+import { useAuth } from '../contexts/AuthContext';
 import { writeLog } from '../lib/writeLog';
 import { useCompanies } from '../hooks/useCompanies';
 import { normalizeCompany } from '../utils/normalizeCompany';

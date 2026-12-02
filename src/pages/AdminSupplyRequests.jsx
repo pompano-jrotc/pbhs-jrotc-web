@@ -11,7 +11,7 @@ import {
   Send, Filter,
 } from 'lucide-react';
 import AdminPageHeader from '../components/AdminPageHeader';
-import { useAuth } from '../hooks/useAuth';
+import { useAuth } from '../contexts/AuthContext';
 import { writeLog } from '../lib/writeLog';
 import { ROLE_HIERARCHY } from '../constants';
 

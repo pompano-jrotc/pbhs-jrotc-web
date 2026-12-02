@@ -4,7 +4,7 @@ import {
   collection, doc, updateDoc, onSnapshot, query, where,
   addDoc, serverTimestamp, deleteDoc, getDocs, getDoc, setDoc,
 } from 'firebase/firestore';
-import { useAuth } from '../hooks/useAuth';
+import { useAuth } from '../contexts/AuthContext';
 import { writeLog } from '../lib/writeLog';
 import { Navigate } from 'react-router-dom';
 import {

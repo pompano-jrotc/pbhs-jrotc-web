@@ -22,7 +22,7 @@ import {
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { useAuth } from '../hooks/useAuth';
+import { useAuth } from '../contexts/AuthContext';
 import { ROLE_HIERARCHY, STAFF_LEVEL } from '../constants';
 import { Navigate } from 'react-router-dom';
 import ScrambleText from '../components/ScrambleText';

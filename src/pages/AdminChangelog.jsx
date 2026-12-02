@@ -142,7 +142,7 @@ const AdminChangelog = () => {
         <Stat value="723"    label="Commits"     />
         <Stat value="23"     label="Role Levels" />
         <Stat value="247d"   label="In Dev"      />
-        <Stat value="v1.8.254" label="Current"     />
+        <Stat value="v1.8.255" label="Current"     />
       </div>
 
       {/* Legend */}
@@ -155,11 +155,15 @@ const AdminChangelog = () => {
       <p className="text-[9px] font-black uppercase tracking-[0.3em] text-slate-400 dark:text-slate-600 mb-3 px-1">Admin Portal Overhaul</p>
 
       <Minor version="v1.8" title="Admin Portal Overhaul" date="Oct 7, 2026" isMajor defaultOpen>
-        <Release versions="v1.8.254" date="Dec 2" title="Fix: log actual CC values in adminLog for data recovery" isCurrent changes={<>
+        <Release versions="v1.8.255" date="Dec 2" title="Fix: single AuthContext subscription — eliminates S5 Staff Hub redirect on navigation" isCurrent changes={<>
+          <C type="fix">Converted useAuth from a standalone hook to a React Context (AuthContext) — the app now has exactly ONE Firestore onAuthStateChanged + onSnapshot subscription, shared across all components via context. Navigation no longer creates fresh subscriptions, eliminating the race window where an MFA token refresh could leave role=null and redirect staff users (especially S5 with MFA enrolled) to My Record instead of their hub</C>
+          <C type="fix">Added AuthProvider wrapper in main.jsx around the app root — all useAuth() calls now read from context instead of spinning up independent listeners per component mount</C>
+        </>} />
+        <Release versions="v1.8.254" date="Dec 2" title="Fix: log actual CC values in adminLog for data recovery" isCurrent={false} changes={<>
           <C type="fix">cadetChallengeRecords saves now log the actual event values (pushUps, sitUps, shuttleRun, oneMile, sitNReach) in the adminLog notes field — provides a recovery trail if Firestore data is lost or accidentally overwritten</C>
           <C type="fix">Quick-save (inline table) also logs the field name and value saved, not just the cadet and cycle</C>
         </>} />
-        <Release versions="v1.8.253" date="Dec 2" title="Fix: Cadet Challenge inline 1-Mile validation + save confirmation" isCurrent={false} changes={<>
+        <Release versions="v1.8.253" date="Dec 2" title="Fix: Cadet Challenge inline 1-Mile validation + save confirmation" changes={<>
           <C type="fix">Inline table quick-save: validate MM:SS format before saving oneMile — shows toast if format is wrong and keeps the cell open for correction instead of silently dropping the entry</C>
           <C type="fix">Inline table: empty oneMile now saves null (consistent with other events) instead of empty string, preventing accidental overwrites of valid data</C>
           <C type="feat">Inline table: cells flash a green checkmark for 1.5 s after a successful quick-save so users know the entry was recorded</C>

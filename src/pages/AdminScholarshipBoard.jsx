@@ -7,7 +7,7 @@ import {
   serverTimestamp, arrayUnion, arrayRemove,
 } from 'firebase/firestore';
 import { db } from '../firebase';
-import { useAuth } from '../hooks/useAuth';
+import { useAuth } from '../contexts/AuthContext';
 import { ROLE_HIERARCHY, STAFF_LEVEL } from '../constants';
 import AdminPageHeader from '../components/AdminPageHeader';
 import {

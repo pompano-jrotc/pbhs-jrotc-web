@@ -24,7 +24,7 @@ import {
   onSnapshot, query, orderBy, where, serverTimestamp,
 } from 'firebase/firestore';
 import { getIdToken } from 'firebase/auth';
-import { useAuth } from '../hooks/useAuth';
+import { useAuth } from '../contexts/AuthContext';
 import { writeLog } from '../lib/writeLog';
 import { ROLE_HIERARCHY, ROLE_LABELS } from '../constants';
 import { uploadPhotoToStorage } from '../utils/storageUploadPhoto';

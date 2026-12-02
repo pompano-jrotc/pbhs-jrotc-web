@@ -10,7 +10,7 @@ import {
   addDoc, updateDoc, deleteDoc, Timestamp,
 } from 'firebase/firestore';
 import { db } from '../firebase';
-import { useAuth } from '../hooks/useAuth';
+import { useAuth } from '../contexts/AuthContext';
 import { useCompanies } from '../hooks/useCompanies';
 import {
   Lock, ChevronLeft, ChevronRight, Calendar,

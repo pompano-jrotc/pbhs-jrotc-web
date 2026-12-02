@@ -10,7 +10,7 @@ import {
 import { useNavigate, Link } from 'react-router-dom';
 import { Lock, Mail, ArrowLeft, UserPlus, Shield, Loader2, Smartphone, CheckSquare, Square } from 'lucide-react';
 import { trustDevice } from '../hooks/useIdleLogout';
-import { useAuth } from '../hooks/useAuth';
+import { useAuth } from '../contexts/AuthContext';
 import { writeLog } from '../lib/writeLog';
 import SmoothInput from '../components/SmoothInput';
 import Typewriter from '../components/Typewriter';
