@@ -142,7 +142,7 @@ const AdminChangelog = () => {
         <Stat value="723"    label="Commits"     />
         <Stat value="23"     label="Role Levels" />
         <Stat value="247d"   label="In Dev"      />
-        <Stat value="v1.8.256" label="Current"     />
+        <Stat value="v1.8.257" label="Current"     />
       </div>
 
       {/* Legend */}
@@ -155,7 +155,10 @@ const AdminChangelog = () => {
       <p className="text-[9px] font-black uppercase tracking-[0.3em] text-slate-400 dark:text-slate-600 mb-3 px-1">Admin Portal Overhaul</p>
 
       <Minor version="v1.8" title="Admin Portal Overhaul" date="Oct 7, 2026" isMajor defaultOpen>
-        <Release versions="v1.8.256" date="Dec 2" title="Fix: S5 Staff Hub redirect — canSeeFormTracker now matches AdminS1 permissions" isCurrent changes={<>
+        <Release versions="v1.8.257" date="Dec 2" title="Feat: Promotion Board CSV export" isCurrent changes={<>
+          <C type="feat">Promotion Board: added Export CSV button next to Print Roster — downloads a .csv with Cadet Name, Rank, Company, one column per scoring category, Extra Credit, Total, Possible, %, and Notes; file is named after the board title and date; exports the currently visible scores sorted highest to lowest</C>
+        </>} />
+        <Release versions="v1.8.256" date="Dec 2" title="Fix: S5 Staff Hub redirect — canSeeFormTracker now matches AdminS1 permissions" isCurrent={false} changes={<>
           <C type="fix">AdminStaff: canSeeFormTracker now mirrors AdminS1&apos;s CAN_VIEW_ROLES allow-list exactly — battalion staff roles not in that list (s5_public_affairs, s2_intelligence, s4_logistics, s6_technology) no longer see the Form Tracker sub-tab, so the S1 Shop defaults to Meeting Logs for them instead of triggering AdminS1&apos;s internal redirect to /admin/dashboard</C>
           <C type="fix">Root cause: form-tracker was shown to any user level≥45, but AdminS1 blocks anyone not in CAN_VIEW_ROLES or below ADMIN_LEVEL (80); the mismatch caused Staff Hub to redirect battalion S-staff (level 70) out of the portal entirely</C>
         </>} />

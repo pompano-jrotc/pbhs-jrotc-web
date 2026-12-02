@@ -37,7 +37,7 @@ import {
 import {
   Trophy, Plus, ChevronLeft, ChevronRight, CheckCircle2, Clock,
   X, ChevronDown, ChevronUp, AlertCircle, Unlock, Lock,
-  ClipboardList, Star, Eye, EyeOff, TrendingUp, BarChart2, Medal, Printer,
+  ClipboardList, Star, Eye, EyeOff, TrendingUp, BarChart2, Medal, Printer, FileDown,
 } from 'lucide-react';
 import { ROLE_HIERARCHY, ADMIN_LEVEL, STAFF_LEVEL, JROTC_RANKS, boardTargetRank, JROTC_POSITIONS, BATTALION_POSITIONS } from '../constants';
 import { writeLog } from '../lib/writeLog';
@@ -1169,6 +1169,60 @@ ${nomHtml}
     setShowPrintModal(false);
   };
 
+  // ── CSV Export ────────────────────────────────────────────────────────────────
+  const handleExportCsv = () => {
+    const cats       = selectedBoard?.categories || DEFAULT_CATEGORIES;
+    const boardTitle = (selectedBoard?.title || 'Promotion Board').replace(/[^a-z0-9]+/gi, '_');
+    const boardDate  = selectedBoard?.boardDate
+      ? tsToDateStr(selectedBoard.boardDate)
+      : new Date().toISOString().slice(0, 10);
+
+    const rows = [...visibleScores].sort((a, b) => (b.totalScore || 0) - (a.totalScore || 0));
+
+    const escCsv = v => {
+      const s = String(v == null ? '' : v);
+      return s.includes(',') || s.includes('"') || s.includes('\n')
+        ? `"${s.replace(/"/g, '""')}"` : s;
+    };
+
+    const headers = [
+      'Cadet Name', 'Rank', 'Company',
+      ...cats.map(c => c.label),
+      'Extra Credit', 'Total', 'Possible', '%',
+      'Notes',
+    ];
+
+    const lines = [headers.map(escCsv).join(',')];
+    rows.forEach(r => {
+      const total    = calcTotal(r.scores, r.extraCredit, cats);
+      const possible = calcPossible(r.scores, cats);
+      const pct      = possible > 0 ? Math.round((total / possible) * 100) : 0;
+      const cells = [
+        r.cadetName || '',
+        r.rank || '',
+        r.company || '',
+        ...cats.map(c => {
+          const v = r.scores?.[c.id];
+          return v == null ? '' : v === 'na' ? 'N/A' : String(v);
+        }),
+        String(Number(r.extraCredit) || 0),
+        String(total),
+        String(possible),
+        String(pct) + '%',
+        r.notes || '',
+      ];
+      lines.push(cells.map(escCsv).join(','));
+    });
+
+    const blob = new Blob([lines.join('\r\n')], { type: 'text/csv' });
+    const url  = URL.createObjectURL(blob);
+    const a    = document.createElement('a');
+    a.href     = url;
+    a.download = `${boardTitle}_${boardDate}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
   // ── Handlers ──────────────────────────────────────────────────────────────────
   // Creates the board as a DRAFT — no score docs yet, no roster fetch.
   // Battalion can edit title, date, and categories before opening to companies.
@@ -2101,6 +2155,13 @@ ${nomHtml}
                 Edit Settings
               </button>
             )}
+            {/* Export CSV */}
+            <button
+              onClick={handleExportCsv}
+              className="flex items-center gap-1.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 text-xs font-black uppercase tracking-wider px-4 py-2.5 rounded-xl transition-colors border border-slate-200 dark:border-white/5"
+            >
+              <FileDown size={13} /> Export CSV
+            </button>
             {/* Print roster */}
             <button
               onClick={() => setShowPrintModal(true)}
