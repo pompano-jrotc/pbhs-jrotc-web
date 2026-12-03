@@ -142,7 +142,7 @@ const AdminChangelog = () => {
         <Stat value="723"    label="Commits"     />
         <Stat value="23"     label="Role Levels" />
         <Stat value="247d"   label="In Dev"      />
-        <Stat value="v1.8.257" label="Current"     />
+        <Stat value="v1.8.258" label="Current"     />
       </div>
 
       {/* Legend */}
@@ -155,7 +155,10 @@ const AdminChangelog = () => {
       <p className="text-[9px] font-black uppercase tracking-[0.3em] text-slate-400 dark:text-slate-600 mb-3 px-1">Admin Portal Overhaul</p>
 
       <Minor version="v1.8" title="Admin Portal Overhaul" date="Oct 7, 2026" isMajor defaultOpen>
-        <Release versions="v1.8.257" date="Dec 2" title="Feat: Promotion Board CSV export" isCurrent changes={<>
+        <Release versions="v1.8.258" date="Dec 3" title="Feat: Cadet Challenge search bar" isCurrent changes={<>
+          <C type="feat">Cadet Challenge score table: added a search bar above the roster — type any part of a cadet&apos;s name to filter the list in real time; works with Group by LET and also filters the Battalion · In Period section; clear button appears when text is present</C>
+        </>} />
+        <Release versions="v1.8.257" date="Dec 2" title="Feat: Promotion Board CSV export" isCurrent={false} changes={<>
           <C type="feat">Promotion Board: added Export CSV button next to Print Roster — downloads a .csv with Cadet Name, Rank, Company, one column per scoring category, Extra Credit, Total, Possible, %, and Notes; file is named after the board title and date; exports the currently visible scores sorted highest to lowest</C>
         </>} />
         <Release versions="v1.8.256" date="Dec 2" title="Fix: S5 Staff Hub redirect — canSeeFormTracker now matches AdminS1 permissions" isCurrent={false} changes={<>

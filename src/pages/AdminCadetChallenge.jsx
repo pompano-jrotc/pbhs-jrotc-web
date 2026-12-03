@@ -32,7 +32,7 @@ import { ROLE_HIERARCHY, ROLE_LABELS } from '../constants';
 import {
   Activity, Plus, Trash2, Edit3, X, Loader2, CheckCircle2,
   Lock, Unlock, RotateCcw, Send, AlertTriangle, Shield,
-  ChevronDown, Filter, ClipboardList, GraduationCap, Award, Download, BarChart2, Printer,
+  ChevronDown, Filter, ClipboardList, GraduationCap, Award, Download, BarChart2, Printer, Search,
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import ScrambleText from '../components/ScrambleText';
@@ -1804,7 +1804,15 @@ const TableView = ({ cadets, bnCadets = [], recordMap, canEdit, isLocked, onEdit
   const [editingCell, setEditingCell] = useState(null); // { uid, key }
   const [cellValue,   setCellValue]   = useState('');
   const [savedCell,   setSavedCell]   = useState(null); // { uid, key } — brief checkmark
+  const [searchQuery, setSearchQuery] = useState('');
   const inputRef = useRef(null);
+
+  const matchesSearch = (cadet) => {
+    if (!searchQuery.trim()) return true;
+    return cadet.fullName?.toLowerCase().includes(searchQuery.toLowerCase());
+  };
+  const filteredCadets   = cadets.filter(matchesSearch);
+  const filteredBnCadets = bnCadetsUniq.filter(matchesSearch);
 
   useEffect(() => {
     if (editingCell && inputRef.current) inputRef.current.focus();
@@ -1995,12 +2003,28 @@ const TableView = ({ cadets, bnCadets = [], recordMap, canEdit, isLocked, onEdit
 
   return (
     <>
+    {/* Search bar */}
+    <div className="mb-3 flex items-center gap-2 bg-white dark:bg-slate-900 border border-blue-100 dark:border-white/5 rounded-xl px-3 py-2 shadow-sm max-w-xs">
+      <Search size={13} className="text-slate-400 shrink-0" />
+      <input
+        type="text"
+        value={searchQuery}
+        onChange={e => setSearchQuery(e.target.value)}
+        placeholder="Search cadets…"
+        className="text-xs font-bold text-slate-700 dark:text-slate-300 bg-transparent outline-none w-full placeholder-slate-400 dark:placeholder-slate-600"
+      />
+      {searchQuery && (
+        <button onClick={() => setSearchQuery('')} className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 transition-colors shrink-0">
+          <X size={12} />
+        </button>
+      )}
+    </div>
     <div className="overflow-x-auto rounded-2xl border border-blue-100 dark:border-white/5 shadow-sm">
       <table className="w-full text-xs">
         <thead>{theadRow}</thead>
         <tbody>
           {groupLet
-            ? groupByLet(cadets, c => c.letLevel, c => c.fullName).map(({ level, entries: group }) => (
+            ? groupByLet(filteredCadets, c => c.letLevel, c => c.fullName).map(({ level, entries: group }) => (
                 <React.Fragment key={level}>
                   <tr>
                     <td colSpan={999} className="px-3 py-1.5 text-[9px] font-black uppercase tracking-widest text-yellow-700 dark:text-yellow-500 bg-yellow-50 dark:bg-yellow-500/10 border-y border-yellow-200 dark:border-yellow-500/20">
@@ -2010,7 +2034,7 @@ const TableView = ({ cadets, bnCadets = [], recordMap, canEdit, isLocked, onEdit
                   {group.map((cadet, idx) => renderRow(cadet, idx))}
                 </React.Fragment>
               ))
-            : cadets.map((cadet, idx) => renderRow(cadet, idx))
+            : filteredCadets.map((cadet, idx) => renderRow(cadet, idx))
           }
         </tbody>
       </table>
@@ -2025,7 +2049,7 @@ const TableView = ({ cadets, bnCadets = [], recordMap, canEdit, isLocked, onEdit
     </div>
 
     {/* ── Battalion · In Period ── */}
-    {bnCadetsUniq.length > 0 && (
+    {filteredBnCadets.length > 0 && (
       <div className="mt-4">
         <div className="flex items-center gap-3 mb-2 px-1">
           <span className="text-[9px] font-black uppercase tracking-[0.2em] text-amber-700 dark:text-amber-400 flex items-center gap-1.5">
@@ -2051,7 +2075,7 @@ const TableView = ({ cadets, bnCadets = [], recordMap, canEdit, isLocked, onEdit
             </thead>
             <tbody>
               {groupLet
-                ? groupByLet(bnCadetsUniq, c => c.letLevel, c => c.fullName).map(({ level, entries: group }) => (
+                ? groupByLet(filteredBnCadets, c => c.letLevel, c => c.fullName).map(({ level, entries: group }) => (
                     <React.Fragment key={`bn-${level}`}>
                       <tr>
                         <td colSpan={999} className="px-3 py-1.5 text-[9px] font-black uppercase tracking-widest text-yellow-700 dark:text-yellow-500 bg-yellow-50 dark:bg-yellow-500/10 border-y border-yellow-200 dark:border-yellow-500/20">
@@ -2061,7 +2085,7 @@ const TableView = ({ cadets, bnCadets = [], recordMap, canEdit, isLocked, onEdit
                       {group.map((cadet, idx) => renderRow(cadet, idx))}
                     </React.Fragment>
                   ))
-                : bnCadetsUniq.map((cadet, idx) => renderRow(cadet, idx))
+                : filteredBnCadets.map((cadet, idx) => renderRow(cadet, idx))
               }
             </tbody>
           </table>
