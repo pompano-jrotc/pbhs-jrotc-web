@@ -551,9 +551,8 @@ const MyProfile = () => {
 
   const handleRegisterPasskey = async () => {
     if (!user) return;
+    setPasskeyStatus('registering');
     try {
-      // Don't setState before credentials.create() — iOS breaks the user-gesture
-      // chain on any async operation, causing NotAllowedError ("Setup cancelled").
       await registerPasskey(user.uid, user.email, userData?.fullName);
       setPasskeyRegistered(true);
       setPasskeyStatus('success');
