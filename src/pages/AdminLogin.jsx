@@ -93,11 +93,6 @@ const AdminLogin = () => {
   // If the user is already authenticated, send them straight to the dashboard.
   // This breaks any redirect loop: if something sends an authenticated user back
   // to /admin (e.g. a momentary auth-state glitch), they bounce right back out.
-  // Face ID / passkey gate — must be declared BEFORE the auto-navigate useEffect
-  // that references it, otherwise Rollup's TDZ check will crash at runtime.
-  const [faceIdRequired, setFaceIdRequired] = useState(false);
-  const [faceIdCredentialId, setFaceIdCredentialId] = useState(null);
-
   const { user: currentUser, loading: authLoading } = useAuth();
   useEffect(() => {
     // Don't auto-navigate if the Face ID gate is pending — wait for biometrics.
@@ -106,6 +101,11 @@ const AdminLogin = () => {
       navigate('/admin/dashboard', { replace: true });
     }
   }, [currentUser, authLoading, navigate, faceIdRequired]);
+
+  // Face ID / passkey gate — set after password-only login when the account has
+  // a registered passkey. Blocks the auto-navigate effect until biometrics pass.
+  const [faceIdRequired, setFaceIdRequired] = useState(false);
+  const [faceIdCredentialId, setFaceIdCredentialId] = useState(null);
 
   // MFA challenge state — populated only when the signed-in account has 2FA enrolled.
   const [mfaResolver, setMfaResolver] = useState(null);
