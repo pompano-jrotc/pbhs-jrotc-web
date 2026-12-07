@@ -2,15 +2,13 @@ import React, { useState, useEffect, useRef } from 'react';
 import { auth, db } from '../firebase';
 import {
   signInWithEmailAndPassword,
-  signOut,
   getMultiFactorResolver,
   PhoneAuthProvider,
   PhoneMultiFactorGenerator,
   RecaptchaVerifier,
 } from 'firebase/auth';
-import { getPasskeyCredentialId, verifyPasskeyById } from '../lib/webAuthn';
 import { useNavigate, Link } from 'react-router-dom';
-import { Lock, Mail, ArrowLeft, UserPlus, Shield, Loader2, Smartphone, CheckSquare, Square, Fingerprint } from 'lucide-react';
+import { Lock, Mail, ArrowLeft, UserPlus, Shield, Loader2, Smartphone, CheckSquare, Square } from 'lucide-react';
 import { trustDevice } from '../hooks/useIdleLogout';
 import { useAuth } from '../contexts/AuthContext';
 import { writeLog } from '../lib/writeLog';
@@ -95,17 +93,13 @@ const AdminLogin = () => {
   // to /admin (e.g. a momentary auth-state glitch), they bounce right back out.
   const { user: currentUser, loading: authLoading } = useAuth();
   useEffect(() => {
-    // Don't auto-navigate if the Face ID gate is pending — wait for biometrics.
-    if (!authLoading && currentUser && !faceIdRequired) {
+    if (!authLoading && currentUser) {
+      // Clear any stale soft-lock so the dashboard doesn't immediately show
+      // the lock screen after a fresh sign-in.
       sessionStorage.removeItem('sessionLocked');
       navigate('/admin/dashboard', { replace: true });
     }
-  }, [currentUser, authLoading, navigate, faceIdRequired]);
-
-  // Face ID / passkey gate — set after password-only login when the account has
-  // a registered passkey. Blocks the auto-navigate effect until biometrics pass.
-  const [faceIdRequired, setFaceIdRequired] = useState(false);
-  const [faceIdCredentialId, setFaceIdCredentialId] = useState(null);
+  }, [currentUser, authLoading, navigate]);
 
   // MFA challenge state — populated only when the signed-in account has 2FA enrolled.
   const [mfaResolver, setMfaResolver] = useState(null);
@@ -251,18 +245,10 @@ const AdminLogin = () => {
     try {
       const userCredential = await signInWithEmailAndPassword(auth, cleanEmail, password);
       await handleProfileMerge(userCredential.user);
-
-      // If the account has a registered passkey, require Face ID before entering.
-      const credId = await getPasskeyCredentialId(userCredential.user.uid);
-      if (credId) {
-        setFaceIdCredentialId(credId);
-        setFaceIdRequired(true);
-        setLoading(false);
-        return;
-      }
-
-      // No passkey — proceed normally.
+      // Clear any stale soft-lock before entering the admin area so the lock
+      // screen never appears right after a fresh sign-in.
       sessionStorage.removeItem('sessionLocked');
+      // Best-effort login log — non-blocking.
       writeLog({
         type: 'auth', action: 'login',
         description: `Signed in to the admin portal`,
@@ -326,45 +312,6 @@ const AdminLogin = () => {
     }
   };
 
-  // Complete login after successful Face ID / biometric verification.
-  const handleFaceIdVerify = async () => {
-    setLoading(true);
-    setError('');
-    try {
-      const ok = await verifyPasskeyById(faceIdCredentialId);
-      if (ok) {
-        sessionStorage.removeItem('sessionLocked');
-        writeLog({
-          type: 'auth', action: 'login',
-          description: 'Signed in to the admin portal (Face ID)',
-          userId: auth.currentUser?.uid || '',
-          userFullName: auth.currentUser?.displayName || auth.currentUser?.email || '',
-          userRole: '',
-        });
-        setFaceIdRequired(false);
-        navigate('/admin/dashboard');
-      } else {
-        setError('Face ID verification failed — try again.');
-      }
-    } catch (err) {
-      const msg = err?.name === 'NotAllowedError'
-        ? 'Face ID was cancelled or timed out.'
-        : err?.name === 'NotSupportedError'
-          ? 'This device does not support biometric login.'
-          : `Face ID error: ${err?.message || 'unknown'}`;
-      setError(msg);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleFaceIdCancel = async () => {
-    setFaceIdRequired(false);
-    setFaceIdCredentialId(null);
-    setError('');
-    await signOut(auth);
-  };
-
   return (
     <div className="min-h-screen bg-blue-50 dark:bg-slate-950 flex items-center justify-center p-6 relative overflow-hidden transition-colors duration-300">
       {/* Ambient Glow - Now using Gold/Blue tones */}
@@ -399,7 +346,7 @@ const AdminLogin = () => {
           )}
 
           {/* ── STEP 1: Email + password ─────────────────────────── */}
-          {!mfaResolver && !faceIdRequired && (
+          {!mfaResolver && (
             <>
               <form onSubmit={handleLogin} className="space-y-5">
                 <div className="relative group">
@@ -449,43 +396,6 @@ const AdminLogin = () => {
                 </Link>
               </div>
             </>
-          )}
-
-          {/* ── STEP 2 (alt): Face ID / passkey gate ── */}
-          {faceIdRequired && (
-            <div className="space-y-5">
-              <div className="flex flex-col items-center gap-3 mb-6">
-                <div className="p-4 rounded-2xl bg-yellow-500/10">
-                  <Fingerprint size={28} className="text-yellow-500" />
-                </div>
-                <p className="text-xs font-black uppercase tracking-[0.15em] text-slate-900 dark:text-white text-center">
-                  Verify Your Identity
-                </p>
-                <p className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest text-center">
-                  Use Face ID, Touch ID, or Windows Hello
-                </p>
-              </div>
-
-              <button
-                type="button"
-                onClick={handleFaceIdVerify}
-                disabled={loading}
-                className="w-full bg-yellow-500 text-slate-950 font-black uppercase py-4 rounded-2xl hover:bg-yellow-400 transition-all shadow-lg shadow-yellow-500/20 active:scale-[0.98] flex items-center justify-center gap-2"
-              >
-                {loading
-                  ? <Loader2 className="animate-spin" size={18} />
-                  : <><Fingerprint size={16} /> Verify with Face ID</>
-                }
-              </button>
-
-              <button
-                type="button"
-                onClick={handleFaceIdCancel}
-                className="w-full py-3 text-slate-400 dark:text-slate-600 font-black uppercase text-[10px] tracking-widest hover:text-slate-600 dark:hover:text-slate-400 transition-colors"
-              >
-                ← Back to Login
-              </button>
-            </div>
           )}
 
           {/* ── STEP 2: SMS verification (2FA enrolled accounts only) ── */}
