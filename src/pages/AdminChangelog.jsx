@@ -142,7 +142,7 @@ const AdminChangelog = () => {
         <Stat value="723"    label="Commits"     />
         <Stat value="23"     label="Role Levels" />
         <Stat value="247d"   label="In Dev"      />
-        <Stat value="v1.8.258" label="Current"     />
+        <Stat value="v1.8.259" label="Current"     />
       </div>
 
       {/* Legend */}
@@ -155,7 +155,13 @@ const AdminChangelog = () => {
       <p className="text-[9px] font-black uppercase tracking-[0.3em] text-slate-400 dark:text-slate-600 mb-3 px-1">Admin Portal Overhaul</p>
 
       <Minor version="v1.8" title="Admin Portal Overhaul" date="Oct 7, 2026" isMajor defaultOpen>
-        <Release versions="v1.8.258" date="Dec 3" title="Feat: Cadet Challenge search bar" isCurrent changes={<>
+        <Release versions="v1.8.259" date="Dec 6" title="Feat: Face ID / biometric second factor" isCurrent changes={<>
+          <C type="feat">WebAuthn passkey login — Face ID, Touch ID, and Windows Hello supported</C>
+          <C type="feat">Set Up Face ID in My Profile → Face ID / Biometric Login card</C>
+          <C type="feat">Login gate: after password, biometrics prompted if passkey registered on this device</C>
+          <C type="feat">Credential ID stored in Firestore; opt-in and removable per device</C>
+        </>} />
+        <Release versions="v1.8.258" date="Dec 3" title="Feat: Cadet Challenge search bar" isCurrent={false} changes={<>
           <C type="feat">Cadet Challenge score table: added a search bar above the roster — type any part of a cadet&apos;s name to filter the list in real time; works with Group by LET and also filters the Battalion · In Period section; clear button appears when text is present</C>
         </>} />
         <Release versions="v1.8.257" date="Dec 2" title="Feat: Promotion Board CSV export" isCurrent={false} changes={<>

@@ -15,7 +15,8 @@ import {
 import { deleteField } from 'firebase/firestore';
 import { ROLE_LABELS, ROLE_HIERARCHY, STAFF_LEVEL } from '../constants';
 import Footer from '../components/Footer';
-import { ArrowLeft, Mail, Phone, Save, KeyRound, CheckCircle, Trash2, Camera, Loader2, Sun, Moon, Monitor, Smartphone, ShieldCheck, ShieldOff, BookOpen, Calendar, FileText, Activity, DollarSign, Shirt, Bell, BellOff, MailCheck, MailX, UploadCloud, X, Award, ClipboardList } from 'lucide-react';
+import { ArrowLeft, Mail, Phone, Save, KeyRound, CheckCircle, Trash2, Camera, Loader2, Sun, Moon, Monitor, Smartphone, ShieldCheck, ShieldOff, BookOpen, Calendar, FileText, Activity, DollarSign, Shirt, Bell, BellOff, MailCheck, MailX, UploadCloud, X, Award, ClipboardList, Fingerprint } from 'lucide-react';
+import { isWebAuthnSupported, hasPasskey, registerPasskey, removePasskey } from '../lib/webAuthn';
 import { requestAndStoreToken, removeAndClearToken, getCurrentToken } from '../lib/fcm';
 import { uploadToCloudinary } from '../utils/cloudinaryUpload';
 import { useThemeContext } from '../contexts/ThemeContext';
@@ -150,6 +151,11 @@ const MyProfile = () => {
   // Persisted across retries so we can .clear() before creating a new instance.
   const enrollRecaptchaRef = useRef(null);
 
+  // Face ID / passkey state
+  const [webAuthnSupported, setWebAuthnSupported] = useState(false);
+  const [passkeyRegistered, setPasskeyRegistered] = useState(false);
+  const [passkeyStatus, setPasskeyStatus] = useState(null); // null | 'registering' | 'working' | 'success' | 'removed' | error string
+
   // MFA / 2FA enrollment state
   const [mfaEnrolled, setMfaEnrolled] = useState(false);
   const [mfaFactor, setMfaFactor] = useState(null);
@@ -225,6 +231,13 @@ const MyProfile = () => {
       setNotifStatus('disabled');
     }
   }, [user?.uid]);
+
+  // Detect WebAuthn support and load passkey status once the user is known.
+  useEffect(() => {
+    if (!user) return;
+    setWebAuthnSupported(isWebAuthnSupported());
+    hasPasskey(user.uid).then(setPasskeyRegistered);
+  }, [user]);
 
   // Reflect current MFA enrollment whenever the auth user object updates.
   useEffect(() => {
@@ -531,6 +544,39 @@ const MyProfile = () => {
       setMfaStatus(null);
     } catch (err) {
       setMfaStatus(err.message || 'Failed to remove 2FA. Try again.');
+    }
+  };
+
+  // ── Face ID / passkey handlers ─────────────────────────────────────────────
+
+  const handleRegisterPasskey = async () => {
+    if (!user) return;
+    setPasskeyStatus('registering');
+    try {
+      await registerPasskey(user.uid, user.email, userData?.fullName);
+      setPasskeyRegistered(true);
+      setPasskeyStatus('success');
+    } catch (err) {
+      const msg = err?.name === 'NotAllowedError'
+        ? 'Setup cancelled.'
+        : err?.name === 'NotSupportedError'
+          ? 'This device does not support biometric login.'
+          : err?.message || 'Failed to set up Face ID. Try again.';
+      setPasskeyStatus(msg);
+    }
+  };
+
+  const handleRemovePasskey = async () => {
+    if (!user) return;
+    const confirmed = await confirm('Remove Face ID login? You can set it up again at any time.', { title: 'Remove Face ID', destructive: false });
+    if (!confirmed) return;
+    setPasskeyStatus('working');
+    try {
+      await removePasskey(user.uid);
+      setPasskeyRegistered(false);
+      setPasskeyStatus('removed');
+    } catch {
+      setPasskeyStatus('Failed to remove. Try again.');
     }
   };
 
@@ -1253,6 +1299,68 @@ const MyProfile = () => {
                 : "When enabled, you'll be asked for a code from your phone each time you log in."}
             </p>
           )}
+        </div>
+
+        {/* FACE ID / PASSKEY */}
+        <div className="bg-white dark:bg-slate-900 border border-blue-100 dark:border-white/10 rounded-3xl p-8 shadow-sm dark:shadow-none mt-6">
+          <div className="flex items-center justify-between mb-6 flex-wrap gap-3">
+            <h2 className="text-[10px] font-black uppercase tracking-widest text-slate-400 dark:text-slate-500">Face ID / Biometric Login</h2>
+            {passkeyRegistered && (
+              <span className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest text-green-500 bg-green-500/10 px-3 py-1 rounded-full">
+                <ShieldCheck size={12} /> Active
+              </span>
+            )}
+          </div>
+
+          {!webAuthnSupported ? (
+            <p className="text-[10px] text-slate-400 dark:text-slate-500 font-bold uppercase tracking-widest">
+              Face ID / biometric login is not supported on this browser. Try Safari on iPhone or Chrome on Android.
+            </p>
+          ) : passkeyRegistered ? (
+            <div className="flex items-center justify-between gap-4 flex-wrap">
+              <div>
+                <p className="text-sm font-bold">Face ID Enabled</p>
+                <p className="text-[10px] text-slate-400 dark:text-slate-500 font-bold uppercase tracking-widest mt-0.5">
+                  Biometrics required after password at login
+                </p>
+              </div>
+              <button
+                onClick={handleRemovePasskey}
+                disabled={passkeyStatus === 'working'}
+                className="px-5 py-3 rounded-xl font-black uppercase text-xs flex items-center gap-2 transition-all disabled:opacity-50 bg-slate-100 dark:bg-white/5 text-slate-500 hover:bg-red-500/10 hover:text-red-500"
+              >
+                <ShieldOff size={14} />
+                {passkeyStatus === 'working' ? 'Removing…' : 'Remove'}
+              </button>
+            </div>
+          ) : (
+            <div className="flex items-center justify-between gap-4 flex-wrap">
+              <div>
+                <p className="text-sm font-bold">Face ID / Biometrics</p>
+                <p className="text-[10px] text-slate-400 dark:text-slate-500 font-bold uppercase tracking-widest mt-0.5">
+                  Log in with Face ID, Touch ID, or Windows Hello
+                </p>
+              </div>
+              <button
+                onClick={handleRegisterPasskey}
+                disabled={passkeyStatus === 'registering'}
+                className="px-5 py-3 rounded-xl font-black uppercase text-xs flex items-center gap-2 transition-all disabled:opacity-50 bg-slate-100 dark:bg-white/5 text-slate-700 dark:text-slate-300 hover:bg-yellow-500/10 hover:text-yellow-600 dark:hover:text-yellow-500"
+              >
+                <Fingerprint size={14} />
+                {passkeyStatus === 'registering' ? 'Setting up…' : 'Set Up Face ID'}
+              </button>
+            </div>
+          )}
+
+          {passkeyStatus && passkeyStatus !== 'registering' && passkeyStatus !== 'working' && (
+            <p className={`text-[10px] font-bold mt-3 ${passkeyStatus === 'success' || passkeyStatus === 'removed' ? 'text-green-500' : 'text-red-500'}`}>
+              {passkeyStatus === 'success' ? '✓ Face ID set up — it will be required at your next login.' : passkeyStatus === 'removed' ? '✓ Face ID removed.' : passkeyStatus}
+            </p>
+          )}
+
+          <p className="text-[10px] text-slate-400 dark:text-slate-600 font-bold uppercase tracking-widest mt-5 pt-5 border-t border-slate-100 dark:border-white/5">
+            Works on iPhone (Face ID / Touch ID), Mac (Touch ID), Android, and Windows Hello. Credential stays on this device — set it up on each device you use.
+          </p>
         </div>
 
         {/* APPEARANCE */}
