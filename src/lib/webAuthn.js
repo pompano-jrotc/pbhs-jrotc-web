@@ -8,6 +8,15 @@
 import { db } from '../firebase';
 import { doc, getDoc, updateDoc, deleteField } from 'firebase/firestore';
 
+// iOS Safari requires rpId to be the eTLD+1 (base domain), not www.example.com.
+// In dev (localhost / 127.0.0.1) use the hostname as-is.
+const getRpId = () => {
+  const h = window.location.hostname;
+  if (h === 'localhost' || h === '127.0.0.1' || h === '[::1]') return h;
+  const parts = h.split('.');
+  return parts.length >= 2 ? parts.slice(-2).join('.') : h;
+};
+
 const bufferToBase64 = (buffer) => {
   const bytes = new Uint8Array(buffer);
   let str = '';
@@ -52,7 +61,7 @@ export const registerPasskey = async (uid, userEmail, displayName) => {
       challenge,
       rp: {
         name: 'PBHS JROTC Portal',
-        id: window.location.hostname,
+        id: getRpId(),
       },
       user: {
         id: userId,
@@ -66,7 +75,6 @@ export const registerPasskey = async (uid, userEmail, displayName) => {
       authenticatorSelection: {
         authenticatorAttachment: 'platform',
         userVerification: 'required',
-        residentKey: 'preferred',
       },
       timeout: 60000,
     },
@@ -89,7 +97,7 @@ export const verifyPasskeyById = async (credentialId) => {
   const assertion = await navigator.credentials.get({
     publicKey: {
       challenge,
-      rpId: window.location.hostname,
+      rpId: getRpId(),
       allowCredentials: [{
         type: 'public-key',
         id: base64ToBuffer(credentialId),
