@@ -1205,6 +1205,21 @@ service cloud.firestore {
       }
     }
 
+    // ── Open House Prospective Interest ──────────────────────────────────────
+    // Public form at /interest — no login required to submit.
+    // Rate-limiting is enforced at the form level (one submit per session).
+    // Staff (70+) can read and delete; updates are never allowed (append-only).
+    match /prospectiveInterest/{docId} {
+      allow create: if request.resource.data.keys().hasAll(['parentEmail', 'studentFirstName', 'submittedAt'])
+                    && request.resource.data.parentEmail is string
+                    && request.resource.data.parentEmail.size() >= 5
+                    && request.resource.data.studentFirstName is string
+                    && request.resource.data.studentFirstName.size() >= 1;
+      allow read: if isSignedIn() && myLevel() >= 70;
+      allow delete: if isSignedIn() && myLevel() >= 70;
+      allow update: if false;
+    }
+
     // Fallback — deny everything not covered by an explicit rule above.
     // Every new collection MUST get its own match block before it can be used.
     match /{path=**} {

@@ -142,7 +142,7 @@ const AdminChangelog = () => {
         <Stat value="723"    label="Commits"     />
         <Stat value="23"     label="Role Levels" />
         <Stat value="247d"   label="In Dev"      />
-        <Stat value="v1.8.258" label="Current"     />
+        <Stat value="v1.8.259" label="Current"     />
       </div>
 
       {/* Legend */}
@@ -155,7 +155,14 @@ const AdminChangelog = () => {
       <p className="text-[9px] font-black uppercase tracking-[0.3em] text-slate-400 dark:text-slate-600 mb-3 px-1">Admin Portal Overhaul</p>
 
       <Minor version="v1.8" title="Admin Portal Overhaul" date="Oct 7, 2026" isMajor defaultOpen>
-        <Release versions="v1.8.258" date="Dec 3" title="Feat: Cadet Challenge search bar" isCurrent changes={<>
+        <Release versions="v1.8.259" date="Dec 8" title="Feat: Open House Interest Form" isCurrent changes={<>
+          <C type="feat">New public page at /interest — a standalone, mobile-first interest form for Open House; parents can submit student name, grade, contact info, how they heard, and camp interest without logging in; direct Firestore write to prospectiveInterest collection</C>
+          <C type="feat">New admin page at /admin/prospects — staff (70+) can view all submissions in a table, filter by Experience Camp interest, search by name or email, export to CSV, and send a mass email to all parent emails via the existing Resend pipeline</C>
+          <C type="feat">Mass email via new type: send-interest-emails in api/admin-update-account.js — staff only, reads prospectiveInterest docs and sends a branded email to each parent; optional camp-interest filter mirrors the admin table filter</C>
+          <C type="feat">Firestore rules: new prospectiveInterest collection — unauthenticated create (public form), staff 70+ read/delete, no updates (append-only)</C>
+          <C type="feat">Prospects nav link added to AdminSidebar for all staff (70+) in the commander nav block</C>
+        </>} />
+        <Release versions="v1.8.258" date="Dec 3" title="Feat: Cadet Challenge search bar" changes={<>
           <C type="feat">Cadet Challenge score table: added a search bar above the roster — type any part of a cadet&apos;s name to filter the list in real time; works with Group by LET and also filters the Battalion · In Period section; clear button appears when text is present</C>
         </>} />
         <Release versions="v1.8.257" date="Dec 2" title="Feat: Promotion Board CSV export" isCurrent={false} changes={<>

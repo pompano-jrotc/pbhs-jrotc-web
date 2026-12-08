@@ -1005,6 +1005,63 @@ export default async function handler(req, res) {
       return res.status(200).json({ success: true });
     }
 
+    if (type === 'send-interest-emails') {
+      // Staff (70+) only. Sends a branded email to all (or filtered) prospective
+      // interest form submissions from the Open House form at /interest.
+      const callerRole = await getUserField(accessToken, projectId, callerUid, 'role');
+      const callerLevel = ROLE_HIERARCHY[callerRole] || 0;
+      if (callerLevel < 70) {
+        return res.status(403).json({ error: 'Only battalion staff (level 70+) can send interest emails.' });
+      }
+
+      const { subject, body: msgBody, campFilter } = req.body || {};
+      if (!subject || !msgBody) {
+        return res.status(400).json({ error: 'subject and body are required.' });
+      }
+
+      // Fetch all prospectiveInterest docs
+      const listRes = await fetch(
+        `https://firestore.googleapis.com/v1/projects/${projectId}/databases/(default)/documents/prospectiveInterest?pageSize=500`,
+        { headers: { Authorization: `Bearer ${accessToken}` } }
+      );
+      if (!listRes.ok) {
+        throw new Error('Failed to fetch prospect list');
+      }
+      const listData = await listRes.json();
+      const docs = listData.documents || [];
+
+      // Extract docs matching the optional camp filter
+      const getString = (fields, key) => fields?.[key]?.stringValue || '';
+      const prospects = docs
+        .map(d => ({
+          parentEmail: getString(d.fields, 'parentEmail'),
+          parentName: getString(d.fields, 'parentName'),
+          studentFirstName: getString(d.fields, 'studentFirstName'),
+          experienceCamp: getString(d.fields, 'experienceCamp'),
+        }))
+        .filter(p => p.parentEmail && (!campFilter || p.experienceCamp === campFilter));
+
+      // Send branded email to each recipient
+      const html = buildEmailHtml({
+        heading: subject,
+        message: `<p style="margin:0 0 24px; font-size:14px; line-height:1.75; color:#475569; white-space:pre-wrap;">${msgBody.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</p>`,
+        footnote: 'You are receiving this email because you expressed interest in the PBHS JROTC program at a school event.',
+      });
+
+      let sent = 0;
+      const errors = [];
+      for (const p of prospects) {
+        try {
+          await resendSend(p.parentEmail, subject, html);
+          sent++;
+        } catch (e) {
+          errors.push(p.parentEmail);
+        }
+      }
+
+      return res.status(200).json({ success: true, count: sent, errors });
+    }
+
     if (type === 'reset-mfa') {
       // Strip all enrolled phone MFA factors from the account.
       // Uses the Identity Toolkit admin endpoint (service-account token),

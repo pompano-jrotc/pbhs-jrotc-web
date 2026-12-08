@@ -32,7 +32,8 @@ import {
   ClipboardList, Image, Sparkles, Plus, Trash2, X,
   Loader2, CheckCircle2, Circle, ChevronDown, ChevronRight,
   CalendarDays, FileText, Upload, Eye, EyeOff, Pencil,
-  ListTodo, GripVertical,
+  ListTodo, GripVertical, Users, Download, Mail, Search,
+  RefreshCw, Send,
 } from 'lucide-react';
 import AdminPageHeader from '../components/AdminPageHeader';
 import { normalizeCompany } from '../utils/normalizeCompany';
@@ -50,7 +51,45 @@ const TABS = [
   { key: 'assignment',     label: 'Assignments',     icon: ClipboardList, color: 'blue'   },
   { key: 'post',           label: 'Posts',           icon: Image,         color: 'purple' },
   { key: 'specialProject', label: 'Special Projects', icon: Sparkles,     color: 'yellow' },
+  { key: 'prospects',      label: 'Prospects',       icon: Users,         color: 'green', staffOnly: true },
 ];
+
+const CAMP_FILTER_OPTS = [
+  { value: 'all', label: 'All Submissions' },
+  { value: 'Yes, definitely!', label: 'Camp: Yes' },
+  { value: 'Maybe / Tell me more', label: 'Camp: Maybe' },
+  { value: 'Not right now', label: 'Camp: No' },
+];
+
+function fmtSubmittedDate(ts) {
+  if (!ts) return '—';
+  const d = ts.toDate ? ts.toDate() : new Date(ts);
+  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+}
+
+function downloadProspectsCSV(rows) {
+  const headers = [
+    'Student First', 'Student Last', 'Grade', 'Parent Name', 'Parent Email',
+    'Parent Phone', 'Heard About', 'Experience Camp', 'Comments', 'Submitted',
+  ];
+  const esc = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  const lines = [
+    headers.join(','),
+    ...rows.map(r => [
+      r.studentFirstName, r.studentLastName, r.currentGrade,
+      r.parentName, r.parentEmail, r.parentPhone,
+      r.heardAbout, r.experienceCamp, r.comments,
+      fmtSubmittedDate(r.submittedAt),
+    ].map(esc).join(',')),
+  ];
+  const blob = new Blob([lines.join('\n')], { type: 'text/csv' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `jrotc-prospects-${new Date().toISOString().slice(0, 10)}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
 
 const COLOR = {
   blue:   { bg: 'bg-blue-500/10', text: 'text-blue-600 dark:text-blue-400', border: 'border-blue-500/20' },
@@ -121,6 +160,77 @@ const AdminS5 = ({ hideHeader = false }) => {
     tasks.forEach(t => { if (map[t.type]) map[t.type].push(t); });
     return map;
   }, [tasks]);
+
+  // ── Prospects ─────────────────────────────────────────────────────────────
+  const [prospectRows, setProspectRows] = useState([]);
+  const [prospectsLoading, setProspectsLoading] = useState(false);
+  const [prospectsLoaded, setProspectsLoaded] = useState(false);
+  const [prospectSearch, setProspectSearch] = useState('');
+  const [prospectCampFilter, setProspectCampFilter] = useState('all');
+  const [proEmailModal, setProEmailModal] = useState(false);
+  const [proEmailSubject, setProEmailSubject] = useState('');
+  const [proEmailBody, setProEmailBody] = useState('');
+  const [proSending, setProSending] = useState(false);
+  const [proSendResult, setProSendResult] = useState(null);
+
+  const loadProspects = async () => {
+    setProspectsLoading(true);
+    try {
+      const snap = await getDocs(query(collection(db, 'prospectiveInterest'), orderBy('submittedAt', 'desc')));
+      setProspectRows(snap.docs.map(d => ({ id: d.id, ...d.data() })));
+      setProspectsLoaded(true);
+    } catch (err) {
+      console.error('Failed to load prospects:', err);
+    } finally {
+      setProspectsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (activeTab === 'prospects' && !prospectsLoaded && isStaff) loadProspects();
+  }, [activeTab]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const filteredProspects = prospectRows.filter(r => {
+    if (prospectCampFilter !== 'all' && r.experienceCamp !== prospectCampFilter) return false;
+    if (prospectSearch.trim()) {
+      const q = prospectSearch.toLowerCase();
+      return (r.studentFirstName || '').toLowerCase().includes(q) ||
+             (r.studentLastName  || '').toLowerCase().includes(q) ||
+             (r.parentName       || '').toLowerCase().includes(q) ||
+             (r.parentEmail      || '').toLowerCase().includes(q);
+    }
+    return true;
+  });
+
+  const handleProspectEmail = async () => {
+    if (!proEmailSubject.trim() || !proEmailBody.trim()) {
+      setProSendResult({ error: 'Subject and message are required.' });
+      return;
+    }
+    setProSending(true);
+    setProSendResult(null);
+    try {
+      const token = await user.getIdToken();
+      const res = await fetch('/api/admin-update-account', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({
+          type: 'send-interest-emails',
+          targetUid: user.uid,
+          subject: proEmailSubject.trim(),
+          body: proEmailBody.trim(),
+          campFilter: prospectCampFilter === 'all' ? null : prospectCampFilter,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Failed to send emails');
+      setProSendResult({ success: true, count: data.count });
+    } catch (err) {
+      setProSendResult({ error: err.message });
+    } finally {
+      setProSending(false);
+    }
+  };
 
   // ── Create form ───────────────────────────────────────────────────────────
   const [showCreate, setShowCreate]   = useState(false);
@@ -581,9 +691,11 @@ const AdminS5 = ({ hideHeader = false }) => {
       {/* Subheader */}
       <div className="flex items-center justify-between mb-6 gap-3 flex-wrap">
         <p className="text-xs text-slate-400 dark:text-slate-500">
-          Create and publish tasks for your assistants. Items stay as drafts until you publish them.
+          {activeTab === 'prospects'
+            ? 'Open House interest form submissions — parents who expressed interest at the event.'
+            : 'Create and publish tasks for your assistants. Items stay as drafts until you publish them.'}
         </p>
-        {canManage && (
+        {canManage && activeTab !== 'prospects' && (
           <button
             onClick={() => { setShowCreate(true); setForm({ title: '', description: '', startDate: '', dueDate: '' }); setPdfFile(null); }}
             className="flex items-center gap-2 bg-yellow-500 hover:bg-yellow-400 text-slate-950 font-black text-xs uppercase tracking-widest px-5 py-3 rounded-xl transition-all shadow-lg shadow-yellow-500/20"
@@ -595,10 +707,10 @@ const AdminS5 = ({ hideHeader = false }) => {
 
       {/* Tabs */}
       <div className="flex gap-2 mb-6 flex-wrap">
-        {TABS.map(t => {
+        {TABS.filter(t => !t.staffOnly || isStaff).map(t => {
           const Icon = t.icon;
-          const all = tasksByType[t.key]?.length || 0;
-          const draft = tasksByType[t.key]?.filter(x => !x.published).length || 0;
+          const all = t.key === 'prospects' ? prospectRows.length : (tasksByType[t.key]?.length || 0);
+          const draft = t.key === 'prospects' ? 0 : (tasksByType[t.key]?.filter(x => !x.published).length || 0);
           return (
             <button
               key={t.key}
@@ -620,8 +732,190 @@ const AdminS5 = ({ hideHeader = false }) => {
         })}
       </div>
 
-      {/* Create form */}
-      {showCreate && canManage && (
+      {/* ── Prospects panel ───────────────────────────────────────────────── */}
+      {activeTab === 'prospects' && isStaff && (() => {
+        const campCount = val => prospectRows.filter(r => r.experienceCamp === val).length;
+        return (
+          <div className="space-y-4">
+            {/* Stats */}
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              {[
+                { label: 'Total', value: prospectRows.length },
+                { label: 'Camp: Yes', value: campCount('Yes, definitely!') },
+                { label: 'Camp: Maybe', value: campCount('Maybe / Tell me more') },
+                { label: 'Camp: No', value: campCount('Not right now') },
+              ].map(s => (
+                <div key={s.label} className="rounded-2xl border border-slate-200 dark:border-white/5 bg-white dark:bg-slate-900 p-4 text-center">
+                  <p className="text-2xl font-black italic text-yellow-500">{s.value}</p>
+                  <p className="text-[10px] font-black uppercase tracking-widest text-slate-400 mt-0.5">{s.label}</p>
+                </div>
+              ))}
+            </div>
+
+            {/* Controls */}
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="relative flex-1 min-w-[160px]">
+                <Search size={12} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+                <input
+                  type="text"
+                  placeholder="Search name or email…"
+                  value={prospectSearch}
+                  onChange={e => setProspectSearch(e.target.value)}
+                  className="w-full pl-8 pr-3 py-2 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-white/5 text-sm text-slate-900 dark:text-white placeholder-slate-400 outline-none focus:border-yellow-500/50 transition"
+                />
+              </div>
+              <div className="relative">
+                <select
+                  value={prospectCampFilter}
+                  onChange={e => setProspectCampFilter(e.target.value)}
+                  className="appearance-none pl-3 pr-7 py-2 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-white/5 text-sm text-slate-900 dark:text-white outline-none focus:border-yellow-500/50 transition"
+                  style={{ colorScheme: 'dark' }}
+                >
+                  {CAMP_FILTER_OPTS.map(o => (
+                    <option key={o.value} value={o.value} className="bg-slate-900 text-white">{o.label}</option>
+                  ))}
+                </select>
+                <ChevronDown size={12} className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-slate-400" />
+              </div>
+              <button onClick={loadProspects} className="p-2 rounded-xl border border-slate-200 dark:border-white/10 hover:bg-slate-50 dark:hover:bg-white/5 transition" title="Refresh">
+                <RefreshCw size={13} className="text-slate-500" />
+              </button>
+              <button
+                onClick={() => downloadProspectsCSV(filteredProspects)}
+                disabled={filteredProspects.length === 0}
+                className="flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 dark:border-white/10 hover:bg-slate-50 dark:hover:bg-white/5 disabled:opacity-50 disabled:cursor-not-allowed transition text-xs font-semibold text-slate-700 dark:text-slate-300"
+              >
+                <Download size={12} /> Export CSV
+              </button>
+              <button
+                onClick={() => { setProEmailModal(true); setProSendResult(null); }}
+                disabled={prospectRows.length === 0}
+                className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-yellow-500 hover:bg-yellow-400 text-slate-950 font-black uppercase tracking-wide text-xs disabled:opacity-50 disabled:cursor-not-allowed transition"
+              >
+                <Mail size={12} /> Send Email
+              </button>
+            </div>
+
+            {/* Table */}
+            <div className="rounded-2xl border border-slate-200 dark:border-white/5 bg-white dark:bg-slate-900 overflow-hidden">
+              {prospectsLoading ? (
+                <div className="p-10 text-center">
+                  <div className="inline-block w-5 h-5 border-2 border-yellow-500 border-t-transparent rounded-full animate-spin" />
+                </div>
+              ) : filteredProspects.length === 0 ? (
+                <div className="p-10 text-center">
+                  <Users size={24} className="mx-auto text-slate-300 dark:text-slate-600 mb-2" />
+                  <p className="text-sm text-slate-400">{prospectRows.length === 0 ? 'No submissions yet.' : 'No submissions match your filter.'}</p>
+                </div>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-sm">
+                    <thead>
+                      <tr className="border-b border-slate-200 dark:border-white/5 bg-slate-50 dark:bg-white/2">
+                        {['Student', 'Grade', 'Parent', 'Email', 'Camp', 'Submitted'].map(h => (
+                          <th key={h} className="px-4 py-3 text-left text-[10px] font-black uppercase tracking-widest text-slate-400">{h}</th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {filteredProspects.map((r, i) => (
+                        <tr key={r.id} className={`border-b border-slate-100 dark:border-white/5 last:border-0 ${i % 2 === 1 ? 'bg-slate-50/50 dark:bg-white/[0.015]' : ''}`}>
+                          <td className="px-4 py-3 font-semibold text-slate-900 dark:text-white whitespace-nowrap">{r.studentFirstName} {r.studentLastName}</td>
+                          <td className="px-4 py-3 text-xs text-slate-500 dark:text-slate-400 whitespace-nowrap">{r.currentGrade}</td>
+                          <td className="px-4 py-3 text-slate-700 dark:text-slate-300 whitespace-nowrap">{r.parentName}</td>
+                          <td className="px-4 py-3 text-slate-500 dark:text-slate-400">
+                            <a href={`mailto:${r.parentEmail}`} className="hover:text-yellow-500 transition">{r.parentEmail}</a>
+                          </td>
+                          <td className="px-4 py-3 whitespace-nowrap">
+                            <span className={`inline-block rounded px-2 py-0.5 text-[10px] font-black uppercase tracking-wide ${
+                              r.experienceCamp === 'Yes, definitely!'
+                                ? 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400'
+                                : r.experienceCamp === 'Maybe / Tell me more'
+                                ? 'bg-yellow-100 dark:bg-yellow-950/60 text-yellow-700 dark:text-yellow-400'
+                                : 'bg-slate-100 dark:bg-white/5 text-slate-500'
+                            }`}>
+                              {r.experienceCamp === 'Yes, definitely!' ? 'Yes' : r.experienceCamp === 'Maybe / Tell me more' ? 'Maybe' : 'No'}
+                            </span>
+                          </td>
+                          <td className="px-4 py-3 text-xs text-slate-400 dark:text-slate-500 whitespace-nowrap">{fmtSubmittedDate(r.submittedAt)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+            {filteredProspects.length > 0 && (
+              <p className="text-xs text-slate-400 text-right">
+                {filteredProspects.length} of {prospectRows.length} submission{prospectRows.length !== 1 ? 's' : ''}
+              </p>
+            )}
+
+            {/* Mass email modal */}
+            {proEmailModal && (
+              <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+                <div className="w-full max-w-lg bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-white/10 shadow-2xl overflow-hidden">
+                  <div className="flex items-center justify-between px-6 py-5 border-b border-slate-100 dark:border-white/5">
+                    <div className="flex items-center gap-3">
+                      <div className="w-9 h-9 rounded-xl bg-yellow-500/10 border border-yellow-500/20 flex items-center justify-center">
+                        <Send size={15} className="text-yellow-500" />
+                      </div>
+                      <div>
+                        <h3 className="text-sm font-black text-slate-900 dark:text-white">Send Mass Email</h3>
+                        <p className="text-[11px] text-slate-400">
+                          {prospectCampFilter === 'all'
+                            ? `All ${prospectRows.length} parent email${prospectRows.length !== 1 ? 's' : ''}`
+                            : `${prospectRows.filter(r => r.experienceCamp === prospectCampFilter).length} filtered email${prospectRows.filter(r => r.experienceCamp === prospectCampFilter).length !== 1 ? 's' : ''}`}
+                        </p>
+                      </div>
+                    </div>
+                    <button onClick={() => { setProEmailModal(false); setProSendResult(null); }} className="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-white/5 transition">
+                      <X size={15} className="text-slate-400" />
+                    </button>
+                  </div>
+                  <div className="px-6 py-5 space-y-4">
+                    {proSendResult?.success ? (
+                      <div className="text-center py-4 space-y-3">
+                        <div className="inline-flex items-center justify-center w-14 h-14 rounded-full bg-emerald-100 dark:bg-emerald-950/60">
+                          <Send size={22} className="text-emerald-600 dark:text-emerald-400" />
+                        </div>
+                        <p className="text-sm font-bold text-slate-900 dark:text-white">Emails sent!</p>
+                        <p className="text-xs text-slate-500">Successfully sent to {proSendResult.count} recipient{proSendResult.count !== 1 ? 's' : ''}.</p>
+                        <button onClick={() => { setProEmailModal(false); setProSendResult(null); }} className="mt-2 px-6 py-2.5 rounded-xl bg-yellow-500 text-slate-950 font-black uppercase tracking-wide text-xs hover:bg-yellow-400 transition">Done</button>
+                      </div>
+                    ) : (
+                      <>
+                        <div>
+                          <label className={lc}>Subject<span className="text-yellow-500 ml-0.5">*</span></label>
+                          <input type="text" placeholder="e.g. PBHS JROTC Summer Enrollment Now Open!" value={proEmailSubject} onChange={e => setProEmailSubject(e.target.value)} className={ic} />
+                        </div>
+                        <div>
+                          <label className={lc}>Message<span className="text-yellow-500 ml-0.5">*</span></label>
+                          <textarea rows={6} placeholder="Write your message here. Each parent will receive this email individually." value={proEmailBody} onChange={e => setProEmailBody(e.target.value)} className={ic + ' resize-none'} />
+                        </div>
+                        {proSendResult?.error && (
+                          <div className="rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800/40 px-4 py-3">
+                            <p className="text-xs text-red-600 dark:text-red-400">{proSendResult.error}</p>
+                          </div>
+                        )}
+                        <div className="flex justify-end gap-3 pt-1">
+                          <button onClick={() => { setProEmailModal(false); setProSendResult(null); }} className="px-4 py-2.5 rounded-xl border border-slate-200 dark:border-white/10 text-sm font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-white/5 transition">Cancel</button>
+                          <button onClick={handleProspectEmail} disabled={proSending} className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-yellow-500 hover:bg-yellow-400 text-slate-950 font-black uppercase tracking-wide text-xs disabled:opacity-60 disabled:cursor-not-allowed transition">
+                            {proSending ? <><div className="w-3 h-3 border border-slate-950 border-t-transparent rounded-full animate-spin" /> Sending…</> : <><Send size={12} /> Send Emails</>}
+                          </button>
+                        </div>
+                      </>
+                    )}
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+        );
+      })()}
+
+      {/* Create form — hidden on prospects tab */}
+      {activeTab !== 'prospects' && showCreate && canManage && (
         <div className="bg-white dark:bg-slate-900 border border-yellow-200 dark:border-yellow-500/20 rounded-2xl p-6 mb-6 shadow-sm">
           <div className="flex items-center justify-between mb-4">
             <h3 className="text-xs font-black uppercase tracking-widest text-yellow-600 dark:text-yellow-500 flex items-center gap-2">
@@ -707,8 +1001,8 @@ const AdminS5 = ({ hideHeader = false }) => {
         </div>
       )}
 
-      {/* Empty state */}
-      {currentTasks.length === 0 ? (
+      {/* Empty state + task list — hidden on prospects tab */}
+      {activeTab !== 'prospects' && (currentTasks.length === 0 ? (
         <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/5 rounded-2xl p-10 text-center">
           <TabIcon size={28} className="mx-auto text-slate-300 dark:text-slate-600 mb-3" />
           <p className="text-sm font-bold text-slate-400">No {tab?.label.toLowerCase()} yet.</p>
@@ -1130,7 +1424,7 @@ const AdminS5 = ({ hideHeader = false }) => {
             );
           })}
         </div>
-      )}
+      ))}
 
       {/* Delete confirm modal */}
       {deleteConf && (

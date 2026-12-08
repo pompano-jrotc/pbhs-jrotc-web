@@ -96,6 +96,7 @@ const AdminAttendance     = lazy(() => import('./pages/AdminAttendance'));
 const AdminScholarshipBoard = lazy(() => import('./pages/AdminScholarshipBoard'));
 const AdminAFIPrep          = lazy(() => import('./pages/AdminAFIPrep'));
 const AdminTeamsPrivate     = lazy(() => import('./pages/AdminTeamsPrivate'));
+const OpenHouseInterest     = lazy(() => import('./pages/OpenHouseInterest'));
 
 const RouteFallback = () => (
   <div className="min-h-screen bg-slate-950 flex items-center justify-center">
@@ -211,7 +212,7 @@ const AppContent = () => {
   }, [location.pathname]);
 
   // Logic to hide Navbar and Footer on Admin pages
-  const isAdminPage = location.pathname.startsWith('/admin') || location.pathname === '/uniform-requests';
+  const isAdminPage = location.pathname.startsWith('/admin') || location.pathname === '/uniform-requests' || location.pathname === '/interest';
 
   if (loading) return (
     <div className="min-h-screen bg-slate-950 flex items-center justify-center">
@@ -257,6 +258,7 @@ const AppContent = () => {
           <Route path="/recommend" element={<RecommendRibbon />} />
           <Route path="/mindset-quiz" element={<MindsetQuiz />} />
           <Route path="/knowledge-quiz" element={<KnowledgeQuiz />} />
+          <Route path="/interest" element={<OpenHouseInterest />} />
 
           {/* --- PROTECTED ADMIN ROUTES (wrapped in AdminLayout for persistent sidebar) --- */}
           {/* AdminLayout is a pathless layout route that renders <AdminSidebar /> +
@@ -479,6 +481,8 @@ const AppContent = () => {
               path="/admin/teams-private"
               element={<ProtectedRoute minLevel={COMMAND_LEVEL} excludedRoles={['company_master_sergeant', 'company_1sg', 'company_xo', 'company_commander']}><AdminTeamsPrivate /></ProtectedRoute>}
             />
+
+
           </Route>
 
           {/* CATCH ALL - was a silent redirect to Home; now a real 404 page.
