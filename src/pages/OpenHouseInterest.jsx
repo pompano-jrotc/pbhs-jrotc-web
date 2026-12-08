@@ -67,16 +67,6 @@ const STEPS = [
     inputMode: 'email',
   },
   {
-    key: 'parentPhone',
-    type: 'tel',
-    question: () => "What's the best number to reach you?",
-    subtitle: 'Optional — tap Skip if you prefer email only.',
-    placeholder: 'Phone number',
-    autoComplete: 'tel',
-    inputMode: 'tel',
-    optional: true,
-  },
-  {
     key: 'heardAbout',
     type: 'choice',
     question: () => 'How did you hear about JROTC?',
