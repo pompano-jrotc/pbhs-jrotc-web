@@ -223,10 +223,10 @@ export default function OpenHouseInterest() {
           <div className="rounded-2xl border border-white/5 bg-white/5 p-5 text-left space-y-2">
             <p className="text-[10px] font-black uppercase tracking-widest text-slate-500 mb-3">What&apos;s next</p>
             <p className="text-xs text-slate-300 leading-relaxed">
-              🗓 &nbsp;We&apos;ll send enrollment info to <strong className="text-white">{data.parentEmail}</strong> over the summer.
+              We&apos;ll send enrollment info to <strong className="text-white">{data.parentEmail}</strong> over the summer.
             </p>
             <p className="text-xs text-slate-300 leading-relaxed">
-              📸 &nbsp;Follow us on social media for updates and highlights.
+              Follow us on social media for updates and highlights.
             </p>
           </div>
           <p className="text-[10px] text-slate-600">PBHS Tornado Battalion · Army JROTC</p>

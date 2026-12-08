@@ -142,7 +142,7 @@ const AdminChangelog = () => {
         <Stat value="723"    label="Commits"     />
         <Stat value="23"     label="Role Levels" />
         <Stat value="247d"   label="In Dev"      />
-        <Stat value="v1.8.260" label="Current"     />
+        <Stat value="v1.8.261" label="Current"     />
       </div>
 
       {/* Legend */}
@@ -155,7 +155,10 @@ const AdminChangelog = () => {
       <p className="text-[9px] font-black uppercase tracking-[0.3em] text-slate-400 dark:text-slate-600 mb-3 px-1">Admin Portal Overhaul</p>
 
       <Minor version="v1.8" title="Admin Portal Overhaul" date="Oct 7, 2026" isMajor defaultOpen>
-        <Release versions="v1.8.260" date="Dec 8" title="UX: Interest form rebuilt as conversational multi-step flow" isCurrent changes={<>
+        <Patch version="v1.8.261" date="Dec 8" title="Fix: Remove emojis from interest form success screen" isCurrent changes={<>
+          <C type="fix">Removed emoji bullet icons from the success screen confirmation list</C>
+        </>} />
+        <Release versions="v1.8.260" date="Dec 8" title="UX: Interest form rebuilt as conversational multi-step flow" isCurrent={false} changes={<>
           <C type="feat">10-step conversational form — one question at a time, choice taps advance immediately</C>
           <C type="feat">Partial capture — doc created on step 1 so leads are saved even if visitor leaves early</C>
           <C type="law">TOS, Privacy Policy, and marketing email consent checkboxes on final step</C>
