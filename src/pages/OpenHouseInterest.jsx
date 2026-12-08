@@ -66,6 +66,7 @@ export default function OpenHouseInterest() {
     experienceCamp: '',
     comments: '',
   });
+  const [agreed, setAgreed] = useState({ tos: false, marketing: false });
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState('');
@@ -90,6 +91,15 @@ export default function OpenHouseInterest() {
       return;
     }
 
+    if (!agreed.tos) {
+      setError('Please agree to the Terms of Service and Privacy Policy to continue.');
+      return;
+    }
+    if (!agreed.marketing) {
+      setError('Please confirm you consent to receiving email updates.');
+      return;
+    }
+
     setSubmitting(true);
     try {
       await addDoc(collection(db, 'prospectiveInterest'), {
@@ -102,6 +112,8 @@ export default function OpenHouseInterest() {
         heardAbout: form.heardAbout,
         experienceCamp: form.experienceCamp,
         comments: form.comments.trim(),
+        agreedToTos: true,
+        agreedToMarketing: true,
         submittedAt: serverTimestamp(),
         source: 'open-house-2026',
       });
@@ -262,6 +274,58 @@ export default function OpenHouseInterest() {
                 className="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm text-white placeholder-slate-500 outline-none focus:border-yellow-500/50 focus:ring-2 focus:ring-yellow-500/20 transition resize-none"
               />
             </Field>
+
+            {/* Consent checkboxes */}
+            <div className="space-y-3 rounded-xl border border-white/8 bg-white/[0.03] p-4">
+              <p className="text-[10px] font-black uppercase tracking-widest text-slate-500 mb-1">Agreements</p>
+
+              <label className="flex items-start gap-3 cursor-pointer group">
+                <div className="relative mt-0.5 shrink-0">
+                  <input
+                    type="checkbox"
+                    className="sr-only"
+                    checked={agreed.tos}
+                    onChange={e => setAgreed(a => ({ ...a, tos: e.target.checked }))}
+                  />
+                  <div className={`w-5 h-5 rounded-md border-2 flex items-center justify-center transition-colors ${agreed.tos ? 'bg-yellow-500 border-yellow-500' : 'border-white/20 bg-white/5 group-hover:border-yellow-500/40'}`}>
+                    {agreed.tos && (
+                      <svg width="11" height="8" viewBox="0 0 11 8" fill="none">
+                        <path d="M1 4L4 7L10 1" stroke="#0f172a" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                      </svg>
+                    )}
+                  </div>
+                </div>
+                <span className="text-xs text-slate-400 leading-relaxed">
+                  I agree to the PBHS JROTC{' '}
+                  <a href="/terms" target="_blank" rel="noopener noreferrer" className="text-yellow-500 underline underline-offset-2 hover:text-yellow-400">Terms of Service</a>
+                  {' '}and{' '}
+                  <a href="/privacy" target="_blank" rel="noopener noreferrer" className="text-yellow-500 underline underline-offset-2 hover:text-yellow-400">Privacy Policy</a>.
+                  <span className="text-yellow-500 ml-0.5">*</span>
+                </span>
+              </label>
+
+              <label className="flex items-start gap-3 cursor-pointer group">
+                <div className="relative mt-0.5 shrink-0">
+                  <input
+                    type="checkbox"
+                    className="sr-only"
+                    checked={agreed.marketing}
+                    onChange={e => setAgreed(a => ({ ...a, marketing: e.target.checked }))}
+                  />
+                  <div className={`w-5 h-5 rounded-md border-2 flex items-center justify-center transition-colors ${agreed.marketing ? 'bg-yellow-500 border-yellow-500' : 'border-white/20 bg-white/5 group-hover:border-yellow-500/40'}`}>
+                    {agreed.marketing && (
+                      <svg width="11" height="8" viewBox="0 0 11 8" fill="none">
+                        <path d="M1 4L4 7L10 1" stroke="#0f172a" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                      </svg>
+                    )}
+                  </div>
+                </div>
+                <span className="text-xs text-slate-400 leading-relaxed">
+                  I consent to receiving emails from PBHS JROTC about enrollment, events, and program updates. You may unsubscribe at any time.
+                  <span className="text-yellow-500 ml-0.5">*</span>
+                </span>
+              </label>
+            </div>
 
             {error && (
               <div className="rounded-xl bg-red-500/10 border border-red-500/20 px-4 py-3">
