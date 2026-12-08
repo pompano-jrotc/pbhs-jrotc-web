@@ -142,7 +142,7 @@ const AdminChangelog = () => {
         <Stat value="723"    label="Commits"     />
         <Stat value="23"     label="Role Levels" />
         <Stat value="247d"   label="In Dev"      />
-        <Stat value="v1.8.259" label="Current"     />
+        <Stat value="v1.8.260" label="Current"     />
       </div>
 
       {/* Legend */}
@@ -155,7 +155,13 @@ const AdminChangelog = () => {
       <p className="text-[9px] font-black uppercase tracking-[0.3em] text-slate-400 dark:text-slate-600 mb-3 px-1">Admin Portal Overhaul</p>
 
       <Minor version="v1.8" title="Admin Portal Overhaul" date="Oct 7, 2026" isMajor defaultOpen>
-        <Release versions="v1.8.259" date="Dec 8" title="Feat: Open House Interest Form" isCurrent changes={<>
+        <Release versions="v1.8.260" date="Dec 8" title="UX: Interest form rebuilt as conversational multi-step flow" isCurrent changes={<>
+          <C type="feat">10-step conversational form — one question at a time, choice taps advance immediately</C>
+          <C type="feat">Partial capture — doc created on step 1 so leads are saved even if visitor leaves early</C>
+          <C type="law">TOS, Privacy Policy, and marketing email consent checkboxes on final step</C>
+          <C type="sec">Firestore rule updated: allow partial unauthenticated updates on incomplete docs, field-allowlist enforced</C>
+        </>} />
+        <Release versions="v1.8.259" date="Dec 8" title="Feat: Open House Interest Form" isCurrent={false} changes={<>
           <C type="feat">New public page at /interest — a standalone, mobile-first interest form for Open House; parents can submit student name, grade, contact info, how they heard, and camp interest without logging in; direct Firestore write to prospectiveInterest collection</C>
           <C type="feat">New admin page at /admin/prospects — staff (70+) can view all submissions in a table, filter by Experience Camp interest, search by name or email, export to CSV, and send a mass email to all parent emails via the existing Resend pipeline</C>
           <C type="feat">Mass email via new type: send-interest-emails in api/admin-update-account.js — staff only, reads prospectiveInterest docs and sends a branded email to each parent; optional camp-interest filter mirrors the admin table filter</C>

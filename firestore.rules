@@ -1206,18 +1206,29 @@ service cloud.firestore {
     }
 
     // ── Open House Prospective Interest ──────────────────────────────────────
-    // Public form at /interest — no login required to submit.
-    // Rate-limiting is enforced at the form level (one submit per session).
-    // Staff (70+) can read and delete; updates are never allowed (append-only).
+    // Public multi-step form at /interest — no login required.
+    // Doc is created on step 1 (studentFirstName only) so partial submissions
+    // are captured even if the visitor leaves early. Each subsequent step
+    // calls updateDoc on the incomplete doc. Staff (70+) can read/delete.
     match /prospectiveInterest/{docId} {
-      allow create: if request.resource.data.keys().hasAll(['parentEmail', 'studentFirstName', 'submittedAt'])
-                    && request.resource.data.parentEmail is string
-                    && request.resource.data.parentEmail.size() >= 5
+      // Initial create: only studentFirstName required (multi-step form
+      // creates the doc immediately on step 1 before email is collected).
+      allow create: if request.resource.data.keys().hasAll(['studentFirstName', 'submittedAt'])
                     && request.resource.data.studentFirstName is string
                     && request.resource.data.studentFirstName.size() >= 1;
+      // Step-by-step updates: only while the doc is still incomplete,
+      // and only for the expected form fields — prevents tampering with
+      // completed submissions or injecting unexpected fields.
+      allow update: if resource.data.completed == false
+                    && request.resource.data.diff(resource.data).affectedKeys()
+                       .hasOnly(['studentFirstName', 'studentLastName', 'currentGrade',
+                                 'experienceCamp', 'parentName', 'parentEmail',
+                                 'parentPhone', 'heardAbout', 'comments',
+                                 'completed', 'agreedToTos', 'agreedToMarketing']);
+      // Staff can also update (e.g. staff portal corrections).
+      allow update: if isSignedIn() && myLevel() >= 70;
       allow read: if isSignedIn() && myLevel() >= 70;
       allow delete: if isSignedIn() && myLevel() >= 70;
-      allow update: if false;
     }
 
     // Fallback — deny everything not covered by an explicit rule above.
