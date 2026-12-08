@@ -68,8 +68,9 @@ const STEPS = [
   },
   {
     key: 'heardAbout',
-    type: 'choice',
+    type: 'multiChoice',
     question: () => 'How did you hear about JROTC?',
+    subtitle: 'Select all that apply.',
     options: HEARD_OPTIONS,
   },
   {
@@ -353,7 +354,7 @@ export default function OpenHouseInterest() {
             </div>
           )}
 
-          {/* Multiple choice — tap advances immediately */}
+          {/* Single choice — tap advances immediately */}
           {step.type === 'choice' && (
             <div className="space-y-2.5">
               {step.options.map(opt => (
@@ -372,6 +373,52 @@ export default function OpenHouseInterest() {
               {error && <p className="text-xs text-red-400 pt-1">{error}</p>}
             </div>
           )}
+
+          {/* Multi-select choice — toggle, then Continue */}
+          {step.type === 'multiChoice' && (() => {
+            const selected = Array.isArray(data[step.key]) ? data[step.key] : [];
+            const toggle = (opt) => {
+              const next = selected.includes(opt)
+                ? selected.filter(x => x !== opt)
+                : [...selected, opt];
+              setData(d => ({ ...d, [step.key]: next }));
+              setError('');
+            };
+            return (
+              <div className="space-y-2.5">
+                {step.options.map(opt => {
+                  const on = selected.includes(opt);
+                  return (
+                    <button
+                      key={opt}
+                      onClick={() => toggle(opt)}
+                      className={`w-full text-left px-4 py-3.5 rounded-xl border font-semibold text-sm transition-all flex items-center justify-between gap-3 ${
+                        on
+                          ? 'border-yellow-500 bg-yellow-500/10 text-yellow-400'
+                          : 'border-white/10 bg-white/5 text-white hover:border-yellow-500/40 hover:bg-white/[0.08]'
+                      }`}
+                    >
+                      <span>{opt}</span>
+                      {on && (
+                        <svg width="14" height="14" viewBox="0 0 14 14" fill="none" className="shrink-0">
+                          <path d="M2 7L5.5 10.5L12 3.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                        </svg>
+                      )}
+                    </button>
+                  );
+                })}
+                {error && <p className="text-xs text-red-400 pt-1">{error}</p>}
+                {selected.length > 0 && (
+                  <button
+                    onClick={() => advance(step.key, selected)}
+                    className="w-full py-3.5 rounded-xl bg-yellow-500 text-slate-950 font-black text-sm uppercase tracking-wider hover:bg-yellow-400 active:bg-yellow-600 transition mt-1"
+                  >
+                    Continue →
+                  </button>
+                )}
+              </div>
+            );
+          })()}
 
           {/* Consent + submit */}
           {step.type === 'consent' && (
