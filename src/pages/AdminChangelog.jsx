@@ -142,7 +142,7 @@ const AdminChangelog = () => {
         <Stat value="723"    label="Commits"     />
         <Stat value="23"     label="Role Levels" />
         <Stat value="247d"   label="In Dev"      />
-        <Stat value="v1.8.261" label="Current"     />
+        <Stat value="v1.8.262" label="Current"     />
       </div>
 
       {/* Legend */}
@@ -155,7 +155,10 @@ const AdminChangelog = () => {
       <p className="text-[9px] font-black uppercase tracking-[0.3em] text-slate-400 dark:text-slate-600 mb-3 px-1">Admin Portal Overhaul</p>
 
       <Minor version="v1.8" title="Admin Portal Overhaul" date="Oct 7, 2026" isMajor defaultOpen>
-        <Patch version="v1.8.261" date="Dec 8" title="Fix: Remove emojis from interest form success screen" isCurrent changes={<>
+        <Patch version="v1.8.262" date="Dec 9" title="Fix: Auto-reload on chunk load failure after deploy" isCurrent changes={<>
+          <C type="fix">ErrorBoundary detects stale chunk errors and auto-reloads once; users no longer see a blank error screen after a new deploy</C>
+        </>} />
+        <Patch version="v1.8.261" date="Dec 8" title="Fix: Remove emojis from interest form success screen" isCurrent={false} changes={<>
           <C type="fix">Removed emoji bullet icons from the success screen confirmation list</C>
         </>} />
         <Release versions="v1.8.260" date="Dec 8" title="UX: Interest form rebuilt as conversational multi-step flow" isCurrent={false} changes={<>

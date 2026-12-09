@@ -17,6 +17,15 @@ class ErrorBoundary extends React.Component {
 
   componentDidCatch(error, errorInfo) {
     console.error('Uncaught render error:', error, errorInfo);
+    // Chunk load failures happen when a new deploy invalidates old asset hashes.
+    // Auto-reload once to fetch fresh HTML + correct chunk filenames.
+    const isChunkError = error?.message?.includes('Failed to fetch dynamically imported module')
+      || error?.message?.includes('Importing a module script failed')
+      || error?.name === 'ChunkLoadError';
+    if (isChunkError && !sessionStorage.getItem('chunkReloaded')) {
+      sessionStorage.setItem('chunkReloaded', '1');
+      window.location.reload();
+    }
   }
 
   render() {
