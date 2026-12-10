@@ -22,9 +22,12 @@ class ErrorBoundary extends React.Component {
     const isChunkError = error?.message?.includes('Failed to fetch dynamically imported module')
       || error?.message?.includes('Importing a module script failed')
       || error?.name === 'ChunkLoadError';
-    if (isChunkError && !sessionStorage.getItem('chunkReloaded')) {
-      sessionStorage.setItem('chunkReloaded', '1');
-      window.location.reload();
+    if (isChunkError) {
+      const last = parseInt(sessionStorage.getItem('chunkReloadTime') || '0', 10);
+      if (Date.now() - last > 30000) {
+        sessionStorage.setItem('chunkReloadTime', Date.now().toString());
+        window.location.reload();
+      }
     }
   }
 
